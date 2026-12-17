@@ -9,6 +9,7 @@ import { KeySelect } from '@/components/harmony/key-select'
 import {
   chordLabel,
   RIFF_CHORDS_SUPPLIED,
+  barSpan,
   chordRows,
   companionNotesHeading,
   companionNotesIn,
@@ -254,7 +255,7 @@ function Chords({ riff, shownKey }: { riff: Riff; shownKey: string }) {
                 <td className="mono">{chordNameText(row.name)}</td>
                 <td className="mono">{chordNotesText(row.notes)}</td>
                 <td className="mono numeric">
-                  {num(row.from)}–{num(row.from + row.bars - 1)}
+                  {barSpan(row)}
                 </td>
                 <td className="mono">{row.underFigure ? '●' : ''}</td>
               </tr>

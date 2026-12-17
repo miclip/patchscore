@@ -1746,7 +1746,10 @@ body {
  * had when they paired across the full shell — the width they were drawn for.
  *
  * The margins the children carry are for the stacked layout; inside the grid they would push the
- * two tracks off each other's top edge, so the first child of each track starts flush.
+ * two tracks off each other's top edge, so the first child of each track starts flush, and the
+ * body carries the one gap under the masthead instead. The child rule needs `.catalogue-page`
+ * because `.catalogue-page .panel` outranks a bare `.riff-body > *`: it used to keep its 16px on
+ * the technique while the key menu, flush, sat on the masthead's rule.
  *
  * `screen`, so a printed figure is the single column it has always been (§8 prints the guide,
  * and a paper sheet has no 1180px viewport to satisfy).
@@ -1757,9 +1760,11 @@ body {
     grid-template-columns: minmax(0, calc(66ch + 32px)) minmax(0, 1fr);
     gap: 16px;
     align-items: start;
+    margin-top: 16px;
   }
 
-  .riff-body > * {
+  .riff-body > *,
+  .catalogue-page .riff-body > * {
     margin-top: 0;
   }
 
@@ -5970,7 +5975,9 @@ a.link-button {
    * column overflows into the neighbour rather than widening it. At 390px that is most section
    * names, so the break is forced. It is the same trade the row labels take: a name broken across
    * two lines is still the name, and truncating it to `Bre…` would be the renderer discarding a
-   * template's own word — the thing the Markdown grid explicitly refuses to do.
+   * template's own word — the thing the Markdown grid explicitly refuses to do. Below 1180px the
+   * name turns on its side instead (the block after the 560px one), so this break is only a
+   * fallback.
    */
   overflow-wrap: anywhere;
 }
@@ -6064,6 +6071,31 @@ a.link-button {
   .guide table.arrangement th,
   .guide table.arrangement td {
     padding: 2px 1.5px;
+  }
+}
+
+/*
+ * **Below the 1180px shell cap a section name turns on its side, so it is never cut.** A
+ * twelve-bar column in a 124-bar direction is 14px wide at 390px, and breaking `Crest` into
+ * `Cres` / `t` was still the word, but barely. Measured across all fourteen directions, 33 of the
+ * 92 section names broke mid-word at 390, 3 at 700, and Breakbeat's `Atmosphere` still did at
+ * 1120. From 1140 none do, and at the cap the guide stops widening, so the cap is the line: the
+ * full-width guide reads upright and everything narrower reads sideways. Read bottom to top, a
+ * name needs one line's width, which every column has, and the columns keep their share of the
+ * bars. The energy tick stays upright under it.
+ */
+@media (max-width: 1179px) {
+  .arrangement-head {
+    display: block;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    white-space: nowrap;
+    line-height: 1.2;
+  }
+
+  .arrangement-head .arrangement-section,
+  .arrangement-head .arrangement-bars {
+    display: inline;
   }
 }
 

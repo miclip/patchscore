@@ -166,8 +166,10 @@ export function ArrangementGrid({ plan }: { plan: Arrangement }) {
             </th>
             {plan.columns.map((column) => (
               <th scope="col" key={column.name}>
-                <span className="arrangement-section">{column.name}</span>
-                <span className="quiet mono arrangement-bars">{num(column.bars)}b</span>
+                <span className="arrangement-head">
+                  <span className="arrangement-section">{column.name}</span>{' '}
+                  <span className="quiet mono arrangement-bars">{num(column.bars)}b</span>
+                </span>
                 <EnergyTick energy={column.energy} />
               </th>
             ))}

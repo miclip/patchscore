@@ -27,6 +27,7 @@ import {
   gridRows,
   stepSpanLabel,
   midiLabel,
+  barSpan,
   chordRows,
   chordLabel,
   companionGap,
@@ -166,7 +167,7 @@ function chordLines(riff: Riff): string[] {
     ...chordRows(riff).map(
       (row) =>
         `| ${row.degree} | ${chordNameText(row.name)} | ${chordNotesText(row.notes)} |` +
-        ` ${num(row.from)}\u2013${num(row.from + row.bars - 1)} |` +
+        ` ${barSpan(row)} |` +
         ` ${row.underFigure ? '●' : ''} |`,
     ),
     '',

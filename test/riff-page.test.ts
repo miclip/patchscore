@@ -294,7 +294,8 @@ describe('the chord table says the chords are supplied separately', () => {
         expect(spelt.outcome, `${riff.id}: ${step.degree} in ${riff.key}`).toBe('resolved')
         if (spelt.outcome !== 'resolved') continue
         const notes = spelt.chord.notes.join(' · ')
-        const span = `${from}\u2013${from + step.bars - 1}`
+        // A one-bar chord is its bar, `3`, not `3–3`.
+        const span = step.bars === 1 ? String(from) : `${from}\u2013${from + step.bars - 1}`
         // The bar span makes each row unique even where a degree is authored twice in a cycle.
         const name = String(chordName(step.degree, spelt.chord.notes))
         const mdRow = `| ${step.degree} | ${name} | ${notes} | ${span} |`

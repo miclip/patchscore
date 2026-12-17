@@ -220,4 +220,12 @@ describe('the stylesheet carries the two things the markup cannot say', () => {
     expect(css()).toContain('white-space: normal')
     expect(css()).toContain('overflow-wrap: anywhere')
   })
+
+  it('turns a section name on its side below the shell cap rather than breaking it mid-word', () => {
+    // 33 of 92 names broke mid-word at 390px and one still did at 1120; none do at the cap.
+    const phone = css().split('@media (max-width: 1179px)')[1] ?? ''
+    expect(phone).toContain('.arrangement-head')
+    expect(phone).toContain('writing-mode: vertical-rl')
+    expect(phone).toContain('white-space: nowrap')
+  })
 })
