@@ -156,6 +156,14 @@ export function chordRows(riff: Riff, key: string = riff.key): readonly ChordRow
 }
 
 /**
+ * The bars a chord-table row covers: `3–4`, or `3` for a chord that lasts one bar. `1–1` read
+ * as a typo, and the table and its Markdown share this so the two cannot drift.
+ */
+export function barSpan(row: Pick<ChordRow, 'from' | 'bars'>): string {
+  return row.bars === 1 ? num(row.from) : `${num(row.from)}\u2013${num(row.from + row.bars - 1)}`
+}
+
+/**
  * `6 chords over 12 bars, in F# minor. The figure is bars 7-10.` — the line above the rows.
  *
  * The second sentence appears only where the figure and the cycle differ in length. Shorter, it

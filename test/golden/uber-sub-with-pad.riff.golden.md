@@ -28,10 +28,10 @@ Everything sits inside one octave, from the key’s fifth up to the next one. Th
 
 | Degree | Chord | Notes | Bars | Under the figure |
 | --- | --- | --- | ---: | :---: |
-| i | Fm | F · Ab · C | 1–1 | ● |
-| VII | Eb | Eb · G · Bb | 2–2 | ● |
-| VI | Db | Db · F · Ab | 3–3 | ● |
-| v | Cm | C · Eb · G | 4–4 | ● |
+| i | Fm | F · Ab · C | 1 | ● |
+| VII | Eb | Eb · G · Bb | 2 | ● |
+| VI | Db | Db · F · Ab | 3 | ● |
+| v | Cm | C · Eb · G | 4 | ● |
 
 The figure is played over these chords; supply them separately if your rig allows.
 

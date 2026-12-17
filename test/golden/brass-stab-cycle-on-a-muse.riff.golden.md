@@ -26,10 +26,10 @@ Keep the stabs short and the release fast. The brass should stop before the next
 
 | Degree | Chord | Notes | Bars | Under the figure |
 | --- | --- | --- | ---: | :---: |
-| i | Fm | F · Ab · C | 1–1 | ● |
-| IV | Bb | Bb · D · F | 2–2 | ● |
-| VII | Eb | Eb · G · Bb | 3–3 | ● |
-| v | Cm | C · Eb · G | 4–4 | ● |
+| i | Fm | F · Ab · C | 1 | ● |
+| IV | Bb | Bb · D · F | 2 | ● |
+| VII | Eb | Eb · G · Bb | 3 | ● |
+| v | Cm | C · Eb · G | 4 | ● |
 
 The figure is played over these chords; supply them separately if your rig allows.
 
