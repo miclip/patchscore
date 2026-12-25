@@ -31,7 +31,7 @@ Every part plays throughout. The movement is in the patterns and the energy.
 
 ## 2. Voice assignment
 
-- **`sub`** → Muse · Timbre 1 — *Mono sixteen-foot triangle, one ladder, nothing else in the mixer*
+- **`sub`** → Muse · Timbre 1 — *Mono eight-foot triangle, one closed ladder, nothing else in the mixer*
   - p1 · exact `dark` · every section
 - **`bass-mid`** → Muse · Timbre 2 — *Mono, overload up and the ring modulator sitting under the note*
   - p2 · exact `dirty` · every section
@@ -125,7 +125,7 @@ Note length is set per note here — `GATE`.
 
 ### `sub` — Muse · Timbre 1
 
-**Mono sixteen-foot triangle, one ladder, nothing else in the mixer** — settings in Sound design
+**Mono eight-foot triangle, one closed ladder, nothing else in the mixer** — settings in Sound design
 
 **Note** — `F1` · MIDI 29
 
@@ -207,7 +207,7 @@ One setting for the whole song — set it once, not once per part below.
     - ↳ note: Noon, where the default DJ-style filter on the repeats is doing nothing
   - **MIX** `30` % (0…100 %) · MIDI CC 105
 
-#### Timbre 1 — `sub`: Mono sixteen-foot triangle, one ladder, nothing else in the mixer
+#### Timbre 1 — `sub`: Mono eight-foot triangle, one closed ladder, nothing else in the mixer
 
 - **● VOICE CONTROL**
   - **UNISON** `OFF`
@@ -216,7 +216,7 @@ One setting for the whole song — set it once, not once per part below.
   - **DETUNE** `0` % (0…100 %) · MIDI CC 92
     - ↳ note: Between voices when poly, between stacked voices under UNISON, between the two oscillators under MONO
 - **● OSC 1**
-  - **OCTAVE** `16'`
+  - **OCTAVE** `8'`
   - **FREQUENCY** `0` st (-7…7 st)
     - ↳ note: Bipolar, in tune at noon; a perfect fifth either way
   - **TRI/SAW** `0` % (0…100 %) · MIDI CC 46
@@ -226,7 +226,7 @@ One setting for the whole song — set it once, not once per part below.
   - **WAVE MIX** `0` % (0…100 %) · MIDI CC 48
     - ↳ note: The slider: triangle/sawtooth on the left against the pulse wave on the right
 - **● OSC 2**
-  - **OCTAVE** `16'`
+  - **OCTAVE** `8'`
   - **FREQUENCY** `0` st (-7…7 st)
   - **TRI/SAW** `0` % (0…100 %) · MIDI CC 51
   - **PULSE WIDTH** `50` % (0…100 %) · MIDI CC 52
@@ -270,7 +270,7 @@ One setting for the whole song — set it once, not once per part below.
     - ↳ note: Self-oscillates into a sine fully clockwise
   - **ENVELOPE AMOUNT** `0` (-100…100) · MIDI CC 69
     - ↳ note: Bipolar, no modulation at noon
-  - **KB TRACKING** `1:2`
+  - **KB TRACKING** `OFF`
 - **● FILTER 2**
   - **CUTOFF** `130` Hz (20…20000 Hz) · MIDI CC 72
   - **RESONANCE** `0` % (0…100 %) · MIDI CC 73
