@@ -2048,10 +2048,9 @@ function arp(
  * because anything was converted.
  *
  * Where the manual anchors a position, the anchor is exact: a square wave is `50` on `PULSE WIDTH`
- * (p.19), a self-oscillating ladder is `100` on `RESONANCE` (p.36), and a bipolar control at rest
- * is `0` — both `ENVELOPE AMOUNT` knobs and `VCA · PAN`. Those resting positions are the points
- * here that carry a citation; every other number in this file is taste. The cutoffs are in Hz and
- * are corners rather than positions.
+ * (p.19), and a bipolar control at rest is `0` — both `ENVELOPE AMOUNT` knobs and `VCA · PAN`.
+ * Those resting positions are the points here that carry a citation; every other number in this
+ * file is taste. The cutoffs are in Hz and are corners rather than positions.
  */
 const recipes: Recipe[] = [
   // ---- pad: the reason an eight-voice box is in the library ---------------
@@ -2573,13 +2572,16 @@ const recipes: Recipe[] = [
     character: 'dark',
     voice: 'timbre',
     verified: false,
-    title: 'Mono sixteen-foot triangle, one ladder, nothing else in the mixer',
+    title: 'Mono eight-foot triangle, one closed ladder, nothing else in the mixer',
     patchPolyphony: 1,
     params: [
       ...voice('OFF', 'ON', 0),
       ...midiSetup(),
-      ...osc1("16'", 0, 0, 50, 0),
-      ...osc2("16'", 0, 0, 50, 0, 'OFF'),
+      // `8'`, not `16'`, and no key tracking: on the box, `muse-sub-clean` at `16'` put the
+      // guide's D1 at D0, too low to hear, and a tracked corner followed the lowest D down until
+      // it shut. Both faults were here too. This one has not been played since.
+      ...osc1("8'", 0, 0, 50, 0),
+      ...osc2("8'", 0, 0, 50, 0, 'OFF'),
       ...modOsc('OFF', 'SINE', 10, 0, { osc1: 'OFF', osc2: 'OFF' }, 0, {
         f1: 'OFF',
         f2: 'OFF',
@@ -2588,7 +2590,7 @@ const recipes: Recipe[] = [
       ...mixer(95, 0, 0, 0, 0, 0),
       // A sub is a fundamental and nothing else: no resonant peak, and no envelope on either
       // corner, which is noon on a bipolar amount rather than zero.
-      ...filters('SER', 'OFF', 160, 0, 0, '1:2', 130, 0, 0, 'OFF'),
+      ...filters('SER', 'OFF', 160, 0, 0, 'OFF', 130, 0, 0, 'OFF'),
       ...filterEnv(0, 0.8, 50, 0.6),
       ...vcaEnv(0, 1.2, 95, 0.6, 'OFF'),
       ...vca(95, 0),
@@ -2608,33 +2610,45 @@ const recipes: Recipe[] = [
     character: 'clean',
     voice: 'timbre',
     verified: false,
-    title: 'Mono sine from a self-oscillating ladder tracking the keys, mixer shut',
+    title: 'Mono eight-foot triangle through two untracked ladders, nothing else in the mixer',
     patchPolyphony: 1,
     params: [
-      // p.36's tip: "setting RESONANCE fully clockwise allows you to use either filter as a sine
-      // wave oscillator" — with KB TRACKING at 1:1 it plays. RESONANCE is `100` because fully
-      // clockwise is what the page says, and both ENVELOPE AMOUNTs are `0` — noon on the signed
-      // scale — because an envelope on this filter would bend the pitch of the sine rather than
-      // shape a tone.
+      // **This was a self-oscillating filter, and as written it made no sound.** p.36's tip says
+      // RESONANCE fully clockwise with keyboard tracking turns either filter into a sine
+      // oscillator, so the recipe shut the mixer and played filter 1 at RESONANCE `100`, KB 1:1,
+      // corner `200`, into filter 2 in series at `140`. On the unit at firmware 1.4.0
+      // (2026-12-25) that was silent; with both cutoffs opened it rang, high. So the tip holds
+      // and the recipe's corners buried it. It is not rebuilt around better corners because its
+      // pitch is a cutoff in Hz, not a note, with nothing to tune it to the key, which is the
+      // wrong trade for the one part the rest of the guide is tuned against.
+      //
+      // So the source is OSC 1's triangle, in tune by construction, and it took three passes at
+      // the box to make it sound. The guide plays the sub at D1. At `16'` the triangle sounded
+      // D0, about 18 Hz, under what most speakers reproduce, so both oscillators are at `8'`.
+      // And KB TRACKING `1:1` on a `200` corner followed the key three octaves down to about
+      // 25 Hz, which shut out even a sawtooth on the lowest D, so tracking is off and the corner
+      // is set for where the part plays. These are the values played on the unit at firmware
+      // 1.4.0 (2026-12-25): a solid sub on the lowest D. What keeps it apart from
+      // `muse-sub-dark` is the brighter pair of corners. No resonance, and both ENVELOPE
+      // AMOUNTs at noon, so nothing moves the tone inside a note.
       ...voice('OFF', 'ON', 0),
       ...midiSetup(),
-      ...osc1("16'", 0, 0, 50, 0),
-      ...osc2("16'", 0, 0, 50, 0, 'OFF'),
+      ...osc1("8'", 0, 0, 50, 0),
+      ...osc2("8'", 0, 0, 50, 0, 'OFF'),
       ...modOsc('OFF', 'SINE', 10, 0, { osc1: 'OFF', osc2: 'OFF' }, 0, {
         f1: 'OFF',
         f2: 'OFF',
       }),
-      ...mixer(0, 0, 0, 0, 0, 0),
-      ...filters('SER', 'OFF', 200, 100, 0, '1:1', 140, 0, 0, 'OFF'),
+      ...mixer(95, 0, 0, 0, 0, 0),
+      ...filters('SER', 'OFF', 200, 0, 0, 'OFF', 300, 0, 0, 'OFF'),
       ...filterEnv(0, 0.8, 50, 0.6),
       ...vcaEnv(0.1, 1, 95, 0.7, 'OFF'),
       ...vca(90, 0),
       ...sharedDelay(),
       ...delayRouting('OFF'),
-      // #460. **No `lfo1` block**, and this is the strongest case of the four. The sine *is* a
-      // self-oscillating filter 1, so its only audible destination is the corner that sets its
-      // pitch — modulating it detunes the sub, which is the one thing a sub may not do. Zero
-      // amplitude into no destination, removed rather than pointed at the control that breaks it.
+      // #460. **No `lfo1` block.** One fundamental, and every audible destination on it moves
+      // its pitch or its level, the two things a sub may not do. Zero amplitude into no
+      // destination, removed rather than pointed at a control that breaks it.
     ],
   },
 

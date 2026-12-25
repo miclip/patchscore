@@ -180,8 +180,7 @@ describe('what the check raises in the library today (#388)', () => {
     // Six after #384. Four of them — both `lead` recipes and both `bass-mid` — were routed to a
     // destination their own title supports, which is why they are gone from here rather than
     // suppressed. The two `sub` recipes are the ones where routing is the wrong repair: a sub
-    // that moves is not a sub, and `muse-sub-clean`'s only audible destination is the filter
-    // that *is* its oscillator. See `test/moog-muse.test.ts` for both judgments.
+    // that moves is not a sub. See `test/moog-muse.test.ts` for both judgments.
     const disconnected = found.filter((f) => f.kind === 'disconnected')
     expect(disconnected.map((f) => f.recipeId)).toEqual(['muse-sub-clean', 'muse-sub-dark'])
     expect(disconnected.every((f) => f.block === 'MOD OSC')).toBe(true)

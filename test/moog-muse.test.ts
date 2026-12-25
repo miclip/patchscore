@@ -545,14 +545,23 @@ describe('the Muse is authored on the scales its screen shows (#349)', () => {
       expect(amounts, id).toHaveLength(2)
       expect(amounts?.map((param) => param.value), id).toEqual([0, 0])
     }
-    // p.36: "setting RESONANCE fully clockwise allows you to use either filter as a sine wave
-    // oscillator". `muse-sub-clean` is the recipe that does it, so its RESONANCE is the maximum
-    // the screen shows rather than a number standing in for one.
-    const selfOscillating = device.recipes
-      .find((recipe) => recipe.id === 'muse-sub-clean')
-      ?.params.filter(isNumeric)
-      .find((param) => param.name === 'FILTER 1 · RESONANCE')
-    expect(selfOscillating?.value).toBe(100)
+    // p.36 says RESONANCE fully clockwise with key tracking makes either filter a sine oscillator,
+    // and `muse-sub-clean` used to be built on that: mixer shut, filter 1 at `100`. On the unit
+    // at firmware 1.4.0 its corners left it silent, and opened up it rang at a pitch set by a
+    // knob rather than the key. A sub's source is an oscillator here, so no sub may shut the
+    // mixer or lean on a resonant peak for its note.
+    for (const id of ['muse-sub-dark', 'muse-sub-clean']) {
+      const nums = device.recipes.find((recipe) => recipe.id === id)?.params.filter(isNumeric)
+      const value = (name: string) => nums?.find((param) => param.name === name)?.value
+      expect(value('MIXER · OSC 1'), id).toBeGreaterThan(0)
+      expect(value('FILTER 1 · RESONANCE'), id).toBe(0)
+      // And sounding where the guide plays it: `16'` put D1 at D0, and a tracked corner followed
+      // the lowest D down until it shut, both heard on the unit.
+      const enums = device.recipes.find((recipe) => recipe.id === id)?.params
+      const pick = (name: string) => enums?.find((param) => param.name === name)
+      expect(pick('OSC 1 · OCTAVE')?.value, id).toBe("8'")
+      expect(pick('FILTER 1 · KB TRACKING')?.value, id).toBe('OFF')
+    }
   })
 
   /**
@@ -1541,10 +1550,9 @@ describe('the stabs print no modulator that reaches nothing (#384)', () => {
    *
    * - `muse-sub-dark` is *"nothing else in the mixer"* with both ENVELOPE AMOUNTs at noon and a
    *   corner at `160`. Its whole statement is a fundamental that does not move.
-   * - `muse-sub-clean` has **no oscillator in the mixer at all** — the sine is filter 1
-   *   self-oscillating. Modulating that corner modulates the pitch of the note, and pitch is the
-   *   one thing a sub cannot be allowed to do. Its only audible destination is the one that
-   *   breaks it.
+   * - `muse-sub-clean` is the same triangle with filter 1 tracking the keys, so the part reads as
+   *   one even fundamental. Modulating that corner would move the tone the tracking exists to
+   *   hold still, and its pitch is the one thing a sub cannot be allowed to move.
    *
    * So both want the `muse-stab-hard` repair — drop the block, keep `MIXER · MOD OSC 0` as the
    * line that says so — and that is a separate judgment from this one. Pinned so the number is a
@@ -1776,7 +1784,7 @@ describe('every LFO 1 either says where it goes or is not printed (#460)', () =>
     { id: 'muse-bass-mid-hard', because: 'a per-note snap says nothing about what should move' },
     { id: 'muse-bass-mid-dark', because: 'the title says nothing on the patch moves at all' },
     { id: 'muse-sub-dark', because: 'one fundamental, and every audible destination breaks it' },
-    { id: 'muse-sub-clean', because: 'the sine is a filter, so its only destination is its pitch' },
+    { id: 'muse-sub-clean', because: 'a tracked corner that holds the tone even, and nothing to move' },
   ] as const
 
   it('answers all ten, and answers each of them once', () => {
