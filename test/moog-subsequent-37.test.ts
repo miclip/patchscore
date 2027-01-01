@@ -80,6 +80,13 @@ function paramNamed(recipe: Recipe, name: string): AuthoredParam | undefined {
   return params(recipe).find((p) => p.name === name)
 }
 
+/** Whether the recipe uses the LFO at all. A recipe with the bus off states only its three amounts. */
+function hasLfo(recipe: Recipe): boolean {
+  return paramNamed(recipe, 'MOD 1 · SOURCE') !== undefined
+}
+
+const MOD_AMOUNTS = ['MOD 1 · PITCH AMT', 'MOD 1 · FILTER AMT', 'MOD 1 · MOD AMT']
+
 function every(): AuthoredParam[] {
   return device.recipes.flatMap(params)
 }
@@ -598,6 +605,7 @@ describe('every mode-dependent range is paired with the switch that selects it',
       const sync = paramNamed(recipe, 'MOD 1 · SYNC')
       const rate = paramNamed(recipe, 'MOD 1 · LFO RATE')
       const division = paramNamed(recipe, 'MOD 1 · LFO RATE (division)')
+      if (!hasLfo(recipe)) continue
       if (sync?.kind !== 'enum') throw new Error(`${recipe.id}: no MOD 1 SYNC`)
       if (sync.value === 'ON') {
         synced += 1
@@ -624,6 +632,7 @@ describe('every mode-dependent range is paired with the switch that selects it',
     for (const recipe of device.recipes) {
       const hiRange = paramNamed(recipe, 'MOD 1 · HI RANGE')
       const rate = paramNamed(recipe, 'MOD 1 · LFO RATE')
+      if (!hasLfo(recipe)) continue
       if (hiRange?.kind !== 'enum') throw new Error(`${recipe.id}: no HI RANGE`)
       if (rate === undefined) continue
       if (rate.kind !== 'numeric') throw new Error(`${recipe.id}: LFO RATE is not numeric`)
@@ -655,6 +664,7 @@ describe('every mode-dependent range is paired with the switch that selects it',
     // panel's own two-state button and nothing ever lands in the third.
     for (const recipe of device.recipes) {
       const hiRange = paramNamed(recipe, 'MOD 1 · HI RANGE')
+      if (!hasLfo(recipe)) continue
       if (hiRange?.kind !== 'enum') throw new Error(`${recipe.id}: no HI RANGE`)
       expect(hiRange.options.values).toEqual(['OFF', 'ON'])
     }
@@ -1011,6 +1021,27 @@ describe('the recipe library', () => {
     }
   })
 
+  it('states the bus only where it moves something, and its three amounts everywhere', () => {
+    // #726. A recipe with every amount at zero used to set all ten MOD 1 controls for nothing.
+    // It now states only the three amounts at zero, which clears whatever the last patch left
+    // up; a recipe that uses the LFO states the whole bus with at least one amount turned up.
+    let quiet = 0
+    for (const recipe of device.recipes) {
+      const mod = params(recipe).filter((p) => p.name.startsWith('MOD 1 · '))
+      const amounts = MOD_AMOUNTS.map((n) => paramNamed(recipe, n))
+      for (const a of amounts) if (a?.kind !== 'numeric') throw new Error(`${recipe.id}: no amount`)
+      const values = amounts.map((a) => (a?.kind === 'numeric' ? a.value : NaN))
+      if (hasLfo(recipe)) {
+        expect(values.some((v) => v !== 0), recipe.id).toBe(true)
+      } else {
+        quiet += 1
+        expect(mod.map((p) => p.name), recipe.id).toEqual(MOD_AMOUNTS)
+        expect(values, recipe.id).toEqual([0, 0, 0])
+      }
+    }
+    expect(quiet).toBe(14)
+  })
+
   it('uses only the two switch-gated states it can cite, on every recipe', () => {
     // The audit, as one assertion over the three controls on this panel whose printed scale
     // another control replaces. Each is present with the bounds its own switch position names —
@@ -1023,7 +1054,8 @@ describe('the recipe library', () => {
       const sync = paramNamed(recipe, 'MOD 1 · SYNC')
       const rate = paramNamed(recipe, 'MOD 1 · LFO RATE')
       const shift = paramNamed(recipe, 'ENV · KNOB SHIFT')
-      if (kbCtrl?.kind !== 'enum' || hiRange?.kind !== 'enum' || sync?.kind !== 'enum') {
+      if (kbCtrl?.kind !== 'enum') throw new Error(`${recipe.id}: missing a gating switch`)
+      if (hasLfo(recipe) && (hiRange?.kind !== 'enum' || sync?.kind !== 'enum')) {
         throw new Error(`${recipe.id}: missing a gating switch`)
       }
       if (frequency?.kind !== 'numeric') throw new Error(`${recipe.id}: no FREQUENCY`)
@@ -1033,7 +1065,7 @@ describe('the recipe library', () => {
         kbCtrl.value === 'OFF' ? [-36, 36] : [-7, 7],
       )
       // LFO RATE: a hertz value exists only where SYNC is off (p.23).
-      expect(rate === undefined, recipe.id).toBe(sync.value === 'ON')
+      if (sync?.kind === 'enum') expect(rate === undefined, recipe.id).toBe(sync.value === 'ON')
       // KNOB SHIFT: the envelope knobs are the envelope knobs (p.30).
       expect(shift.value, recipe.id).toBe('OFF')
     }

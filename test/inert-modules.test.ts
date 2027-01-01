@@ -108,7 +108,8 @@ describe('every candidate is marked on the box it was raised on (#388)', () => {
    * destinationless `LFO 1` candidates one recipe at a time — six routed, four dropped — leaving
    * the two `sub` `MOD OSC` blocks, which are `disconnected` rather than `destinationless` and
    * are pinned as debt in `test/audit-inert.test.ts` and `test/moog-muse.test.ts`. The Sub 37's
-   * fourteen `MOD 1` blocks are the other shape: routed, with every depth at zero.
+   * fourteen idle `MOD 1` blocks were the other shape, routed with every depth at zero, until
+   * #726's repair cut them to their three amounts.
    *
    * The counts are asserted so the sweeps below cannot pass by having nothing to find. They are
    * not a target: a repaired recipe should fail here and be re-read, not edited past.
@@ -121,7 +122,6 @@ describe('every candidate is marked on the box it was raised on (#388)', () => {
     }
     expect([...shapes]).toEqual([
       ['moog-muse disconnected', 2],
-      ['moog-subsequent-37 neutral-depth', 14],
     ])
   })
 
@@ -316,30 +316,27 @@ describe('both renderers say the same thing about the same boxes (§8/#33)', () 
 })
 
 /**
- * The Sub 37's `MOD 1`, on the page. `SOURCE` to `LFO RATE` and `KB RESET` to `MOD AMT` are
- * authored by two different helpers, so the box only matches the candidate because the renderer
- * draws the two runs as one group of ten. If that ever splits, the line goes quiet and this fails.
+ * The Sub 37's `MOD 1`, on the page. #726 marked the idle bus inert on fourteen recipes, then
+ * cut each to the three amounts at zero, which is the one thing a reader has to do there. The
+ * `neutral-depth` shape itself is exercised off the library in `test/audit-inert.test.ts`.
  */
-describe('a routed block with every depth at zero is marked too', () => {
+describe('the Sub 37 bus on the page', () => {
   const guideFor = (id: string, darkness: number, grit: number): ResolveResult => {
     const template = TEMPLATES.find((t) => t.id === id)
     if (template === undefined) throw new Error(`${id} is not a direction`)
     return resolve({ devices: [SUB37], template, seed: 1, mood: moodState({ darkness, grit }) })
   }
-  const LINE = 'Appears inert — 2 routes set, 3 depths 0, no level.'
 
-  it('draws the line on the box of ten, in both renderers', () => {
+  it('prints an idle bus as its three amounts, with no inert line', () => {
     const acid = guideFor('acid-lineage', 50, 50)
     expect(acid.assignments.map((a) => a.recipe.id)).toEqual(['sub37-acid-hard'])
     const md = renderGuide(acid)
-    const markup = html(acid)
-    expect(md).toContain(`- **● MOD 1** — ${LINE}`)
     const at = md.indexOf('- **● MOD 1**')
+    expect(at).toBeGreaterThan(-1)
     const block = md.slice(at, md.indexOf('\n\n', at))
-    expect(block.split('\n').filter((l) => l.startsWith('  - **'))).toHaveLength(10)
-    expect(occurrences(md, 'Appears inert')).toBe(1)
-    expect(occurrences(markup, LINE)).toBe(1)
-    expect(occurrences(markup, 'module-box inert')).toBe(1)
+    expect(block.split('\n').filter((l) => l.startsWith('  - **'))).toHaveLength(3)
+    expect(md).not.toContain('Appears inert')
+    expect(html(acid)).not.toContain('Appears inert')
   })
 
   it('leaves MOD 1 live on a recipe that turns a depth up', () => {

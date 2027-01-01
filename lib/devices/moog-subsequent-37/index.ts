@@ -1038,7 +1038,25 @@ function lfoSynced(
   ]
 }
 
-/** The modulation settings a recipe reaches for when it wants the bus quiet but stated. */
+/**
+ * Modulation bus 1 **off**, as the three amounts that make it so and nothing else.
+ *
+ * A recipe that wants no modulation used to state the whole bus — source, rate, range, sync,
+ * reset, oscillator and destination — with every amount at zero, which is ten controls a reader
+ * set at the machine for nothing (#726 raised all fourteen). The seven that aim the bus are
+ * dropped. The three amounts stay, because the guide never has the reader press PANEL/INIT and
+ * p.14 does not say what INIT leaves them at: an amount left up from the last patch would still
+ * move the sound, and zeroing it is the one MOD 1 action this patch needs.
+ */
+function modQuiet(): AuthoredParam[] {
+  return inModule('MOD 1', [
+    num('MOD 1 · PITCH AMT', 0, BIPOLAR, 22, { step: 0.5 }),
+    num('MOD 1 · FILTER AMT', 0, BIPOLAR, 22, { step: 0.5 }),
+    num('MOD 1 · MOD AMT', 0, BIPOLAR, 22, { step: 0.5 }),
+  ])
+}
+
+/** The bus at rest, for a recipe that turns one amount up with `modOver`. */
 const MOD_IDLE: ModCommon = {
   source: 'Triangle',
   kbReset: 'OFF',
@@ -1088,7 +1106,7 @@ const recipes: Recipe[] = [
       ...filt(320, 4.5, 3, '24', 3, 0.5),
       ...filterEg(2, 180, 1.5, 120),
       ...ampEg(2, 400, 6, 120, 'ON'),
-      ...lfoFree(4.5, 'OFF', MOD_IDLE),
+      ...modQuiet(),
     ],
   },
   {
@@ -1131,7 +1149,7 @@ const recipes: Recipe[] = [
       ...filt(180, 3.5, 2, '24', 1.5, 0),
       ...filterEg(4, 300, 2, 240),
       ...ampEg(4, 700, 7, 260, 'OFF'),
-      ...lfoFree(2.5, 'OFF', MOD_IDLE),
+      ...modQuiet(),
     ],
   },
   {
@@ -1152,7 +1170,7 @@ const recipes: Recipe[] = [
       ...filt(600, 1.5, 0, '24', 2, 0.5),
       ...filterEg(3, 220, 2.5, 150),
       ...ampEg(3, 500, 6.5, 140, 'OFF'),
-      ...lfoFree(4, 'OFF', MOD_IDLE),
+      ...modQuiet(),
     ],
   },
   {
@@ -1173,7 +1191,7 @@ const recipes: Recipe[] = [
       ...filt(2400, 2.5, 1.5, '12', 3.5, 1),
       ...filterEg(2, 160, 3, 140),
       ...ampEg(2, 420, 6.5, 130, 'ON'),
-      ...lfoFree(5, 'OFF', MOD_IDLE),
+      ...modQuiet(),
     ],
   },
   {
@@ -1218,7 +1236,7 @@ const recipes: Recipe[] = [
       ...filt(150, 1, 0, '24', 1, 0),
       ...filterEg(3, 250, 2, 200),
       ...ampEg(3, 800, 8, 200, 'OFF'),
-      ...lfoFree(2, 'OFF', MOD_IDLE),
+      ...modQuiet(),
     ],
   },
   {
@@ -1240,7 +1258,7 @@ const recipes: Recipe[] = [
       ...filt(200, 5.5, 8, '24', 1.5, 0),
       ...filterEg(3, 300, 2.5, 220),
       ...ampEg(3, 750, 8, 200, 'OFF'),
-      ...lfoFree(2, 'OFF', MOD_IDLE),
+      ...modQuiet(),
     ],
   },
 
@@ -1267,7 +1285,7 @@ const recipes: Recipe[] = [
       ...filt(420, 8, 6, '24', 4, 1),
       ...filterEg(2, 140, 0.5, 120),
       ...ampEg(2, 260, 5, 90, 'OFF'),
-      ...lfoFree(6, 'OFF', MOD_IDLE),
+      ...modQuiet(),
     ],
   },
   {
@@ -1290,7 +1308,7 @@ const recipes: Recipe[] = [
       ...filt(1600, 7, 2.5, '18', 4.5, 1.5),
       ...filterEg(2, 120, 0.5, 100),
       ...ampEg(2, 240, 4.5, 80, 'OFF'),
-      ...lfoFree(6.5, 'OFF', MOD_IDLE),
+      ...modQuiet(),
     ],
   },
   {
@@ -1313,7 +1331,7 @@ const recipes: Recipe[] = [
       ...filt(560, 6.5, 4, '24', 4.5, 1),
       ...filterEg(1, 90, 0, 70),
       ...ampEg(1, 180, 3.5, 60, 'ON'),
-      ...lfoFree(7, 'OFF', MOD_IDLE),
+      ...modQuiet(),
     ],
   },
 
@@ -1358,7 +1376,7 @@ const recipes: Recipe[] = [
       ...filt(1800, 4, 5, '24', 3.5, 1),
       ...filterEg(2, 200, 3.5, 140),
       ...ampEg(2, 380, 7, 120, 'ON'),
-      ...lfoFree(6, 'OFF', MOD_IDLE),
+      ...modQuiet(),
     ],
   },
   {
@@ -1436,7 +1454,7 @@ const recipes: Recipe[] = [
       ...filt(1400, 4.5, 3.5, '24', 4, 1),
       ...filterEg(2, 150, 1, 110),
       ...ampEg(2, 300, 4, 120, 'ON'),
-      ...lfoFree(5, 'OFF', MOD_IDLE),
+      ...modQuiet(),
     ],
   },
   {
@@ -1456,7 +1474,7 @@ const recipes: Recipe[] = [
       ...filt(500, 3, 2, '24', 2.5, 0.5),
       ...filterEg(4, 220, 1.5, 180),
       ...ampEg(4, 420, 4.5, 200, 'ON'),
-      ...lfoFree(3, 'OFF', MOD_IDLE),
+      ...modQuiet(),
     ],
   },
 
@@ -1544,7 +1562,7 @@ const recipes: Recipe[] = [
       ...filt(2600, 3.5, 1, '12', 4, 1.5),
       ...filterEg(1, 110, 0.5, 90),
       ...ampEg(1, 190, 2.5, 90, 'ON'),
-      ...lfoFree(6, 'OFF', MOD_IDLE),
+      ...modQuiet(),
     ],
   },
   {
@@ -1567,7 +1585,7 @@ const recipes: Recipe[] = [
       ...filt(1800, 1.5, 0, '24', 2.5, 1),
       ...filterEg(1, 130, 1, 100),
       ...ampEg(1, 220, 3, 110, 'OFF'),
-      ...lfoFree(5, 'OFF', MOD_IDLE),
+      ...modQuiet(),
     ],
   },
 ]

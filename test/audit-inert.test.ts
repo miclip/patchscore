@@ -209,32 +209,10 @@ describe('a routed modulator whose every depth is at rest', () => {
     ]
   }
 
-  /** The fourteen, by name: a recipe repaired or a new one raised should fail here and be read. */
-  const SUB37_AT_REST = [
-    'sub37-acid-bright',
-    'sub37-acid-dirty',
-    'sub37-acid-hard',
-    'sub37-arp-bright',
-    'sub37-arp-clean',
-    'sub37-bass-mid-bright',
-    'sub37-bass-mid-clean',
-    'sub37-bass-mid-dark',
-    'sub37-bass-mid-hard',
-    'sub37-lead-hard',
-    'sub37-stab-dark',
-    'sub37-stab-hard',
-    'sub37-sub-dark',
-    'sub37-sub-dirty',
-  ]
-
-  it('raises MOD 1 on the fourteen Sub 37 recipes that leave every depth at zero', () => {
-    const found = inertFindings(DEVICES).filter((f) => f.deviceId === 'moog-subsequent-37')
-    expect(found.map((f) => f.recipeId)).toEqual(SUB37_AT_REST)
-    for (const f of found) {
-      expect(f.block, f.recipeId).toBe('MOD 1')
-      expect(f.kind, f.recipeId).toBe('neutral-depth')
-      expect(f.params, f.recipeId).toBe(10)
-    }
+  it('raises nothing on the Sub 37 now its fourteen idle buses state only their amounts', () => {
+    // #726 raised all fourteen with ten controls each; the repair dropped the seven that aim the
+    // bus and kept the three amounts at zero. With no selector left there is nothing to judge.
+    expect(inertFindings(DEVICES).filter((f) => f.deviceId === 'moog-subsequent-37')).toEqual([])
   })
 
   it('says the routes are set, never that they are off', () => {
@@ -593,7 +571,8 @@ describe('the report says what the grouping could not examine (#466)', () => {
   /**
    * The library's candidates, all of them, by name. #466 pinned this list to show that reporting
    * the denominator changed no predicate, and it was the Muse's two `MOD OSC` blocks. The
-   * `neutral-depth` shape added the Sub 37's fourteen `MOD 1` blocks and nothing else.
+   * `neutral-depth` shape raised the Sub 37's fourteen idle `MOD 1` blocks until #726's repair
+   * reduced them to their three amounts, which leaves the list where it started.
    *
    * A change here is a change to what a reader is told. Read it before editing the list.
    */
@@ -601,22 +580,6 @@ describe('the report says what the grouping could not examine (#466)', () => {
     expect(inertFindings(DEVICES).map((f) => `${f.deviceId} ${f.recipeId} ${f.block}`)).toEqual([
       'moog-muse muse-sub-clean MOD OSC',
       'moog-muse muse-sub-dark MOD OSC',
-      ...[
-        'acid-bright',
-        'acid-dirty',
-        'acid-hard',
-        'arp-bright',
-        'arp-clean',
-        'bass-mid-bright',
-        'bass-mid-clean',
-        'bass-mid-dark',
-        'bass-mid-hard',
-        'lead-hard',
-        'stab-dark',
-        'stab-hard',
-        'sub-dark',
-        'sub-dirty',
-      ].map((id) => `moog-subsequent-37 sub37-${id} MOD 1`),
     ])
   })
 })

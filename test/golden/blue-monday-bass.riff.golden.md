@@ -108,19 +108,8 @@ Square and sub, four poles, the filter envelope doing the punch
   - **AMP EG · LOOP** `OFF`
     - ↳ note: Off on everything but a bed: looping the amplitude re-articulates a held note
 - **● MOD 1**
-  - **SOURCE** `Triangle`
-  - **HI RANGE** `OFF`
-    - ↳ note: On, the LFO runs ten times faster
-  - **SYNC** `OFF`
-    - ↳ note: Off, so RATE is in hertz rather than clock divisions
-  - **LFO RATE** `4.5` Hz (0.1…100 Hz)
-  - **KB RESET** `OFF`
-    - ↳ note: On, the LFO restarts at zero on every note
   - **PITCH AMT** `0` (-5…5)
-  - **OSC** `BOTH`
-    - ↳ note: Which oscillator PITCH AMT reaches
   - **FILTER AMT** `0` (-5…5)
-  - **DEST** `VCA LEVEL`
   - **MOD AMT** `0` (-5…5)
 
-*This block draws on the Subsequent 37 User's Manual, pp.21-61; its values are starting points.*
+*This block draws on the Subsequent 37 User's Manual, pp.21-40; its values are starting points.*
