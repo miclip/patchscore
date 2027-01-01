@@ -75,15 +75,34 @@ function withinBlock(name: string, block: string, sep: string): string {
  */
 const ROUTE_NAME = /▸|DEST|TARGET|ROUTE/
 
-/** A depth control: how far the route moves what it points at. */
-const DEPTH_NAME = /AMOUNT|DEPTH/
+/**
+ * A depth control: how far the route moves what it points at. `AMT` is the Moog spelling, taken as
+ * a whole word so it cannot match inside another name.
+ */
+const DEPTH_NAME = /AMOUNT|DEPTH|\bAMT\b/
 
 /**
- * A block that makes modulation rather than sound, for the destinationless shape only. Narrow on
+ * A block that makes modulation rather than sound, for the `destinationless` and `neutral-depth`
+ * shapes; the second also takes a numbered bus (`MOD_BUS`). `disconnected` asks no such thing,
+ * because a block with every route off is unpointed whatever it is called. Narrow on
  * purpose: an envelope is hardwired to something on nearly every box, so matching `ENV` here
  * would report a page of blocks that are working exactly as the panel wires them.
  */
 const MODULATOR_BLOCK = /LFO|MOD OSC/
+
+/**
+ * A numbered modulation bus: the Sub 37's `MOD 1`. It counts as a modulator for `neutral-depth`
+ * and decides whether `OSC` joins the selectors. `destinationless` does not read it, so a bus with
+ * no selector authored is not reported on the strength of its name.
+ */
+const MOD_BUS = /^MOD \d+$/
+
+/**
+ * A selector on a numbered bus that `ROUTE_NAME` does not know: `MOD 1 · OSC` picks which
+ * oscillator PITCH AMT reaches. Counted on a bus that also authors a `DEST`, and nowhere else,
+ * because `OSC` on any other block is usually a sound source or its level.
+ */
+const BUS_SELECTOR = /^OSC$/
 
 /** What a switch reads when it is not routing anything. */
 const OFF_VALUES = new Set(['OFF', 'NONE'])
@@ -93,6 +112,8 @@ export type InertKind =
   | 'disconnected'
   /** A modulator with nowhere to point: nothing in the recipe routes it anywhere. */
   | 'destinationless'
+  /** A modulator that is pointed somewhere, with every depth at rest, so nothing it reaches moves. */
+  | 'neutral-depth'
 
 /** One candidate, with the evidence that raised it. Never a verdict — see `recipeInertFindings`. */
 export type InertFinding = {
@@ -146,6 +167,17 @@ export type InertFinding = {
  * three facts pointing the same way is what makes a finding actionable rather than arguable. It
  * also keeps the check conservative on bipolar depths, where the neutral point is the middle of
  * the range rather than `0`.
+ *
+ * **`neutral-depth` is the shape that conjunction cannot reach.** The Sub 37's `MOD 1 · OSC` reads
+ * `1 | 2 | BOTH` and its `DEST` has no OFF either, so no setting of the block satisfies "every
+ * route off", and fourteen recipes printed ten controls that move nothing. A route with no depth
+ * moves nothing wherever it points, so here the depths decide, and three limits replace the clause
+ * that was given up:
+ *
+ *  - **Modulator blocks only** — `MODULATOR_BLOCK`, or a numbered bus. `FILTER · EG AMT 0` is an
+ *    envelope left out of the filter, and the filter still filters.
+ *  - **No level above zero**, as above: a block in the mix is heard.
+ *  - **Every depth is known to be at rest** (`depthAtRest`). One that might not be is silence.
  */
 export function recipeInertFindings(device: Device, recipe: Recipe): InertFinding[] {
   const sep = separatorOf(device)
@@ -184,6 +216,53 @@ export function inertFindings(devices: readonly Device[]): InertFinding[] {
       compareCodeUnits(a.recipeId, b.recipeId) ||
       compareCodeUnits(a.block, b.block),
   )
+}
+
+/**
+ * A routing points nowhere when the switch that aims it reads OFF, and a typed one when either end
+ * does. A stated end is the box's own wiring and can never read OFF.
+ */
+function routeIsOff(p: AuthoredParam): boolean {
+  return p.kind === 'modulation'
+    ? [p.source, p.destination].some((e) => e.kind === 'control' && OFF_VALUES.has(e.value))
+    : typeof p.value === 'string' && OFF_VALUES.has(p.value)
+}
+
+/**
+ * **Whether a depth is known to be doing nothing, on its own evidence.** `neutral-depth` has no
+ * off route to lean on, so this asks for more than `=== 0`.
+ *
+ * A typed depth declares its neutral. A plain numeric does not, and `0` is rest only where the
+ * range straddles it: on a 0..127 scale centred on 64 it is full negative, and nothing in the
+ * parameter says which kind of scale it is. So `min: 0` is silence, including on a unipolar depth
+ * where `0` really is rest.
+ *
+ * A depth that declares `mood` is silence too. This reads the authored value and the guide prints
+ * the resolved one, so a knob could move the depth off zero under a line saying it is at zero.
+ */
+function depthAtRest(p: AuthoredParam): boolean {
+  if (p.kind !== 'numeric' && p.kind !== 'modulation') return false
+  if ((p.mood ?? []).length > 0) return false
+  if (p.kind === 'modulation') return p.value === p.neutral
+  return p.value === 0 && p.range.min < 0 && p.range.max > 0
+}
+
+/** `1 route off`, `2 routes off`. The guide prints this, so it has to read as a sentence. */
+function counted(n: number, noun: string, state: string): string {
+  return `${String(n)} ${noun}${n === 1 ? '' : 's'} ${state}`
+}
+
+/**
+ * The depths as a reader will find them on the panel. A typed neutral is the number the box prints
+ * and can be 64, so one that is not zero is reported as `at neutral` rather than as `0`.
+ */
+function depthEvidence(depths: readonly AuthoredParam[]): string[] {
+  const zero = depths.filter((p) => p.value === 0).length
+  const neutral = depths.length - zero
+  return [
+    ...(zero > 0 ? [counted(zero, 'depth', '0')] : []),
+    ...(neutral > 0 ? [counted(neutral, 'depth', 'at neutral')] : []),
+  ]
 }
 
 function judgeBlock(
@@ -226,23 +305,49 @@ function judgeBlock(
       blockOf(p.name, sep) !== block,
   )
 
-  if (routes.length > 0 && depths.length > 0) {
-    // A routing points nowhere when the switch that aims it reads OFF, and a typed one when
-    // either end does. A stated end is the box's own wiring and can never read OFF.
-    const allOff = routes.every((p) =>
-      p.kind === 'modulation'
-        ? [p.source, p.destination].some((e) => e.kind === 'control' && OFF_VALUES.has(e.value))
-        : typeof p.value === 'string' && OFF_VALUES.has(p.value),
-    )
+  const noLevel = level === undefined || level.value === 0
+
+  /**
+   * Everything that aims the block, and the one list both shapes below read. A numbered bus counts
+   * its `OSC` beside a `DEST`; leaving that out of either shape would let `DEST OFF` pass for
+   * "every route off" while `OSC` still points at an oscillator.
+   */
+  const isBus = MOD_BUS.test(block)
+  const aimed = isBus && routes.some((p) => /DEST/.test(withinBlock(p.name, block, sep)))
+  const selectors = aimed
+    ? group.filter((p) => routes.includes(p) || BUS_SELECTOR.test(withinBlock(p.name, block, sep)))
+    : routes
+  const off = selectors.filter(routeIsOff).length
+  const set = selectors.length - off
+
+  if ((isBus || MODULATOR_BLOCK.test(block)) && selectors.length > 0 && depths.length > 0) {
+    if (set > 0 && noLevel && depths.every(depthAtRest)) {
+      const parts = [
+        counted(set, 'route', 'set'),
+        ...(off > 0 ? [counted(off, 'route', 'off')] : []),
+        ...depthEvidence(depths),
+        level === undefined ? 'no level' : 'level 0',
+      ]
+      return {
+        deviceId: device.id,
+        recipeId: recipe.id,
+        block,
+        kind: 'neutral-depth',
+        params: group.length,
+        detail: parts.join(', '),
+      }
+    }
+  }
+
+  if (selectors.length > 0 && depths.length > 0) {
     // #511. A typed depth is inert at its own declared neutral, which is the number the box
     // prints and not always zero — the Circuit Tracks' is 64. Reading `=== 0` off a modulation
     // would call a live route dead on any box whose centre is not the bottom of the range.
     const noDepth = depths.every((p) => (p.kind === 'modulation' ? p.value === p.neutral : p.value === 0))
-    const noLevel = level === undefined || level.value === 0
-    if (!allOff || !noDepth || !noLevel) return undefined
+    if (set > 0 || !noDepth || !noLevel) return undefined
     const parts = [
-      `${String(routes.length)} routes off`,
-      `${String(depths.length)} depths 0`,
+      counted(off, 'route', 'off'),
+      ...depthEvidence(depths),
       level === undefined ? 'no level' : 'level 0',
     ]
     return {
@@ -255,7 +360,7 @@ function judgeBlock(
     }
   }
 
-  if (routes.length === 0 && MODULATOR_BLOCK.test(block) && !pointedElsewhere(recipe, block, sep)) {
+  if (selectors.length === 0 && MODULATOR_BLOCK.test(block) && !pointedElsewhere(recipe, block, sep)) {
     return {
       deviceId: device.id,
       recipeId: recipe.id,
