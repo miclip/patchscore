@@ -3,12 +3,16 @@ import type { DeviceId, HookId, RecipeId, RequestId, SectionName } from './ids'
 import type { Score } from './objective'
 import { moodState, type Character, type MoodState, type Role } from './vocabulary'
 import {
+  PATTERN_PLAYBACK_FACT,
   canFollow,
   compatibleJackSignals,
+  evidenceFor,
+  isCite,
   patternEntryNotice,
   realisationOf,
   recipeRouting,
   sendTransports,
+  syncedPlayback,
 } from './device'
 import type {
   Assignable,
@@ -23,7 +27,7 @@ import type {
   TriggerNote,
 } from './device'
 import { STEPS_PER_BAR, type RoleRequest, type Template } from './template'
-import type { ResolvedParam } from './params'
+import type { Cite, ResolvedParam } from './params'
 import {
   assignableKey,
   bandFor,
@@ -400,6 +404,64 @@ export function clockFollowing(
     unwired: others.filter((d) => d.clock.canReceiveClock && !canFollow(d, transport)),
     alone: others.length === 0,
   }
+}
+
+/**
+ * §2.6/§8. **How the pattern on this part's box is started, in the one situation this rig puts the
+ * box in** — or nothing.
+ *
+ * One decision for both renderers (#33), and it answers two questions the device cannot:
+ *
+ *  - **Which line.** `synced` where `clockFollowing` names the box a follower, `free` everywhere
+ *    else: the clock source itself, a box that receives no clock, one that receives it only over
+ *    another transport. A rig where nothing can send clock has no source to split on, and there
+ *    the guide already tells every box that receives clock to take one from outside the rig, so
+ *    those boxes are `synced` too. Where `synced` is authored per transport, it is the entry for
+ *    the transport the clock plan resolved, and with no source there is no such transport. Where
+ *    the line that applies was not authored, nothing prints; the other `clock` state's line, or
+ *    another transport's, would be a wrong instruction (invariant 5).
+ *  - **Where.** At the box's first assignment in the guide and no other, because starting the
+ *    sequencer is done once for the box and not once per part.
+ *
+ * **`guide` is the whole result, never a narrowed one.** The sequencer layout renders phase 5 from
+ * `narrowToGroup(result, [a])`, in which every part is its box's first, so reading the order off
+ * that would print the line under each of them. It is a separate argument from the part for that
+ * reason, and both renderers carry the full result down to it.
+ *
+ * Nothing for a box whose notes are entered elsewhere (`patternEntry: external`): the schema
+ * refuses the pairing, and this does not rely on a caller having parsed the manifest.
+ */
+export type PatternPlaybackNotice = {
+  clock: 'synced' | 'free'
+  /** The device's own sentence, without its full stop. */
+  text: string
+  evidence: Cite
+}
+
+export function patternPlaybackNotice(
+  guide: Pick<ResolveResult, 'assignments' | 'devices' | 'clockSource'>,
+  part: Pick<ResolvedAssignment, 'deviceId' | 'requestId'>,
+): PatternPlaybackNotice | undefined {
+  const device = guide.devices.find((d) => d.id === part.deviceId)
+  if (device?.patternPlayback === undefined) return undefined
+  if (patternEntryNotice(device) !== undefined) return undefined
+  const first = guide.assignments.find((a) => a.deviceId === device.id)
+  if (first?.requestId !== part.requestId) return undefined
+  const evidence = evidenceFor(device, PATTERN_PLAYBACK_FACT)
+  if (evidence === undefined || !isCite(evidence)) return undefined
+
+  const source = guide.clockSource
+  const synced =
+    source === undefined
+      ? device.clock.canReceiveClock
+      : clockFollowing(guide.devices, source.deviceId, source.transport).followers.some(
+          (d) => d.id === device.id,
+        )
+  const clock = synced ? 'synced' : 'free'
+  const text = synced
+    ? syncedPlayback(device.patternPlayback, source?.transport)
+    : device.patternPlayback.free
+  return text === undefined ? undefined : { clock, text, evidence }
 }
 
 /**

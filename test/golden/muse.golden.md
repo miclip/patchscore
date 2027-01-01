@@ -152,6 +152,8 @@ Note length is set per note here — `GATE`.
 - `downbeat` — 1
 - `offbeat` — 3, 7, 11, 15
 
+**To play it back** — Press PLAY.
+
 ### `bass-mid` — Muse · Timbre 2
 
 

@@ -785,6 +785,44 @@ can *be* an arp patch — and where the same page has it sounding C-E-G one note
 panel section (p.15) and the PATTERN knob (p.16) are the reader's pages; the preset-edit page is
 where the claim has to hold.
 
+**One fact says how to start what phase 5 had a reader enter: `patternPlayback`.** A correctly
+programmed sequence can still be silent. With `SYNC` lit, the Subsequent 37 will not play its
+pattern until MIDI clock arrives, unless it is in `TAP TEMPO` mode (p.15's warning makes that one
+exception), and no step and no parameter of the part says so.
+
+```ts
+patternPlayback?: {
+  // how the box's own pattern starts when it syncs to a clock source
+  synced?: string | Record<ClockTransport, string>
+  // how it starts when the box runs on its own clock
+  free?: string
+}
+```
+
+It is modelled on `partAddressing` (§3.1/#653) and differs in one respect. That field's two routes
+print together, because the guide cannot know what plays the parts. Here the clock plan (§7.4)
+settles which of the two situations the box is in, so the fields are kept apart for one to be
+chosen. At least one is required, and a box that documents only one declares only that one: the
+other is a gap, and the line for the wrong situation does not fill it (invariant 5). Each is one
+plain sentence in the box's own control names, with no markup and no full stop, under the same
+schema rules as a `partAddressing` route.
+
+**`synced` is one sentence, or a map with one per transport.** One sentence is right where starting
+is the same act whatever the clock arrives over. Where it is not, as on a box that starts on a MIDI
+start message and needs its own PLAY pressed when pulses drive it, the entries are keyed by the
+transport names `clock.sourceSetup` uses, never by index. A map has at least one entry, and every
+key is a transport the box can receive clock over, the mirror of `sourceSetup` naming one it can
+send over. A transport with no entry prints nothing and never borrows another's line.
+
+It is cited at the closed path `patternPlayback`, and one citation covers the whole declaration.
+`clock.sourceSetup` cites each transport at its own path because each setup is its own fact; here
+`free` and every `synced` entry answer one question, so the source string names all the pages. The
+check runs in both directions: a declaration with no citation is refused, and so is a citation with
+no declaration. `false` is refused as it is at
+`middleC`. So is a declaration beside `patternEntry: external`, since a box that holds no pattern
+has none to start. Absence is the ordinary case, and a reading that settled nothing is recorded at
+the path as `unknown`, `unread` or `cited-against`.
+
 #### The three states past `Verified`
 
 `Verified` has two and neither is "somebody went and looked". `false` is *authored, nothing checked
@@ -6731,6 +6769,34 @@ Do not reorder.
    trajectory still reports the part as unpatterned across the arrangement. What changed is that
    the absence is stated once and followed by the instruction it implies, rather than restated
    under each heading with a band number that decides nothing.
+
+   **Once per box, the phase says how to start what was entered** (§2.6's `patternPlayback`). The
+   line reads `To play it back — …` with the device's own sentence after it, last under the first
+   part the guide puts on that box. Starting a sequencer is done once for the box, so it is never
+   repeated under a second part. It prints whatever the part's body was, including the pointer that
+   says the hook is the pattern: those steps were entered too, and they need starting.
+
+   `patternPlaybackNotice` (`lib/core/pipeline.ts`) decides it for both renderers. The `synced` line
+   prints where `clockFollowing` names the box a follower, and the `free` line for the clock source
+   and for any box the clock cannot reach. In a rig where nothing sends clock, phase 3 already says
+   it has to come from outside, so a box that receives clock takes its `synced` line there. Where
+   `synced` is authored per transport, the line is the entry for the transport the clock plan
+   resolved. A rig with no clock source has resolved none, so a map prints nothing there and a
+   single sentence still does. Where the line that applies was not authored, nothing prints,
+   because any other one is wrong in this rig. A box with `patternEntry: external` prints nothing
+   either.
+
+   The decision reads the **whole guide's** assignments. The sequencer layout renders this phase one
+   part at a time from a narrowed result in which every part is its box's first, so both renderers
+   carry the full result down beside the narrowed one.
+
+   Two limits are known and left alone:
+
+   - **The line goes under the box's first part even where that part has nothing entered on it.** A
+     held pad with no hook says *Nothing to program here*, and the line would follow that.
+   - **A box that only drives others never prints one.** The line hangs off a part that sounds on
+     the box, so a sequencer carrying no part of its own has nowhere to put it, though its pattern
+     is the one being entered.
 
    **Sections that are not a whole number of repeats are named, with the arithmetic** (#105).
    Drone Study's sections are 9, 15, 21, 33, 18, 24 and 12 bars against a 16-bar cycle, a 16-bar

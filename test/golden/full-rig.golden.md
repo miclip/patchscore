@@ -432,6 +432,8 @@ A step is one note long and nothing here sets a length: `Tie/Rest` joins a note 
 
 **The hook is the pattern** — see Hook above for its steps and what each one carries. Nothing separate to program here.
 
+**To play it back** — With PATTERN on SEQ, SYNC lit and ON lit, start the clock source, then hold the first note or tap it with LATCH on.
+
 ### `clap` — Analog Rytm MKII · CP
 
 **CP CLASSIC through the 1-pole highpass, backbeat at velocity 112 with an accent trig** — settings in Sound design

@@ -11,6 +11,7 @@ import {
   CONTROL_POSITION_FACT,
   MIDDLE_C_FACT,
   PART_ADDRESSING_FACT,
+  PATTERN_PLAYBACK_FACT,
   CapabilityEvidenceSchema,
   DeviceSchema,
   clockJackNotes,
@@ -210,7 +211,11 @@ describe('the path vocabulary is closed and checked (§2.6)', () => {
                                 shift: { octaves: { down: 2, up: 2 }, semitones: { down: 12, up: 12 } },
                               },
                             }
-                          : {}
+                          : fact === PATTERN_PLAYBACK_FACT
+                            ? // §2.6/§8. The tenth: how a box starts its own pattern
+                              // (`test/pattern-playback.test.ts`).
+                              { patternPlayback: { free: 'Press PLAY' } }
+                            : {}
       /**
        * §3.1/#324 is the one path that refuses a citation rather than requiring one: what it
        * declares is that no page maps a panel mark to a value, and no page asserts an absence.

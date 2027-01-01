@@ -463,6 +463,19 @@ export function EnteredElsewhereRef({
   )
 }
 
+/**
+ * §2.6/§8. How the pattern just entered is started, once per box, worded as `phaseSteps` in
+ * `lib/core/render.ts` words it. `patternPlaybackNotice` decides whether and which; the label and
+ * the stop are this renderer's own.
+ */
+export function PlaybackRef({ text }: { text: string }) {
+  return (
+    <p className="sound-ref playback-ref">
+      <strong>To play it back</strong> — {text}.
+    </p>
+  )
+}
+
 /** This renderer's own words for `patternDriver`'s four states; see `lib/core/render.ts`. */
 function driverText(driver: PatternDriver) {
   switch (driver.state) {
