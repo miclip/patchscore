@@ -33,11 +33,14 @@ import { Guide } from '../components/guide/guide'
  * runs. So most of the assertions below are about boxes that stay live.
  */
 
-const MUSE: Device = (() => {
-  const d = DEVICES.find((x) => x.id === 'moog-muse')
-  if (d === undefined) throw new Error('moog-muse is not in the registry')
+function deviceById(id: string): Device {
+  const d = DEVICES.find((x) => x.id === id)
+  if (d === undefined) throw new Error(`${id} is not in the registry`)
   return d
-})()
+}
+
+const MUSE = deviceById('moog-muse')
+const SUB37 = deviceById('moog-subsequent-37')
 
 function html(result: ResolveResult): string {
   return renderToStaticMarkup(createElement(Guide, { result, seed: 1, layout: 'phase' }))
@@ -101,32 +104,40 @@ const BOXES = musesBoxes()
 
 describe('every candidate is marked on the box it was raised on (#388)', () => {
   /**
-   * **Two, and it was twelve when #385 wrote this.** #460 answered the ten destinationless
-   * `LFO 1` candidates one recipe at a time — six routed, four dropped — leaving the two `sub`
-   * `MOD OSC` blocks, which are `disconnected` rather than `destinationless` and are pinned as
-   * debt in `test/audit-inert.test.ts` and `test/moog-muse.test.ts`.
+   * **Two on the Muse, and it was twelve when #385 wrote this.** #460 answered the ten
+   * destinationless `LFO 1` candidates one recipe at a time — six routed, four dropped — leaving
+   * the two `sub` `MOD OSC` blocks, which are `disconnected` rather than `destinationless` and
+   * are pinned as debt in `test/audit-inert.test.ts` and `test/moog-muse.test.ts`. The Sub 37's
+   * fourteen `MOD 1` blocks are the other shape: routed, with every depth at zero.
    *
-   * The count is asserted so the sweep below cannot pass by having nothing to find. It is not a
-   * target: repairing the two subs should fail here and be re-read, not edited past.
+   * The counts are asserted so the sweeps below cannot pass by having nothing to find. They are
+   * not a target: a repaired recipe should fail here and be re-read, not edited past.
    */
   it('has candidates to mark, so the assertions below are not vacuous', () => {
-    expect(inertFindings(DEVICES)).toHaveLength(2)
-    expect(inertFindings(DEVICES).every((f) => f.deviceId === 'moog-muse')).toBe(true)
-    expect(inertFindings(DEVICES).every((f) => f.kind === 'disconnected')).toBe(true)
+    const shapes = new Map<string, number>()
+    for (const f of inertFindings(DEVICES)) {
+      const key = `${f.deviceId} ${f.kind}`
+      shapes.set(key, (shapes.get(key) ?? 0) + 1)
+    }
+    expect([...shapes]).toEqual([
+      ['moog-muse disconnected', 2],
+      ['moog-subsequent-37 neutral-depth', 14],
+    ])
   })
 
   /*
-   * The decision, over both. A candidate the render sweep never reaches is still one the renderer
+   * The decision, over every one. A candidate the render sweep never reaches is still one the renderer
    * must be right about the day a direction reaches its recipe, so this asks the shared decision
    * the same question the renderers ask it, on the group each renderer would build.
    */
   it('answers with the exact sentence for each, given the box the renderers build', () => {
     for (const finding of inertFindings(DEVICES)) {
-      const recipe = MUSE.recipes.find((r) => r.id === finding.recipeId)
+      const box = deviceById(finding.deviceId)
+      const recipe = box.recipes.find((r) => r.id === finding.recipeId)
       expect(recipe, finding.recipeId).toBeDefined()
       if (recipe === undefined) continue
       const params = recipe.params.filter((p) => p.module === finding.block)
-      const notice = inertNotice(inertBlocks(MUSE, finding.recipeId), {
+      const notice = inertNotice(inertBlocks(box, finding.recipeId), {
         module: finding.block,
         params,
       })
@@ -136,11 +147,10 @@ describe('every candidate is marked on the box it was raised on (#388)', () => {
     }
   })
 
-  it('marks every candidate whose recipe a direction actually reaches, and only those', () => {
+  it('marks every Muse candidate whose recipe a direction reaches, and only those', () => {
     const rendered = new Set(BOXES.map((b) => b.recipeId))
-    const reachable = inertFindings(DEVICES).filter((f) => rendered.has(f.recipeId))
-    // Eleven of the twelve. If a direction later reaches `muse-bass-mid-hard`, this rises with it
-    // rather than needing an edit — the expectation is derived, not pinned.
+    const reachable = inertFindings([MUSE]).filter((f) => rendered.has(f.recipeId))
+    // Derived, not pinned: a candidate a direction later reaches raises this without an edit.
     expect(reachable.length).toBeGreaterThan(0)
     const marked = new Set(BOXES.filter((b) => b.marked).map((b) => `${b.recipeId} ${b.module}`))
     expect([...marked].sort()).toEqual(
@@ -207,8 +217,8 @@ describe('a box stays live rather than over-claiming (#388)', () => {
     expect(songWide).not.toContain('Appears inert')
   })
 
-  it('marks nothing on any other device in the library', () => {
-    // Six other devices author a module (#385); none of them raises a candidate.
+  it('marks nothing on a rig that is handed no recipe with a candidate', () => {
+    // The whole catalogue at once, where neither the Muse's two subs nor a Sub 37 recipe is used.
     const rig = resolve({
       devices: DEVICES,
       template: industrialTechno,
@@ -302,6 +312,43 @@ describe('both renderers say the same thing about the same boxes (§8/#33)', () 
     expect(markup).not.toContain('○')
     expect(markup).not.toContain('module-led-off')
     expect(occurrences(md, '●')).toBe(occurrences(markup, 'module-led'))
+  })
+})
+
+/**
+ * The Sub 37's `MOD 1`, on the page. `SOURCE` to `LFO RATE` and `KB RESET` to `MOD AMT` are
+ * authored by two different helpers, so the box only matches the candidate because the renderer
+ * draws the two runs as one group of ten. If that ever splits, the line goes quiet and this fails.
+ */
+describe('a routed block with every depth at zero is marked too', () => {
+  const guideFor = (id: string, darkness: number, grit: number): ResolveResult => {
+    const template = TEMPLATES.find((t) => t.id === id)
+    if (template === undefined) throw new Error(`${id} is not a direction`)
+    return resolve({ devices: [SUB37], template, seed: 1, mood: moodState({ darkness, grit }) })
+  }
+  const LINE = 'Appears inert — 2 routes set, 3 depths 0, no level.'
+
+  it('draws the line on the box of ten, in both renderers', () => {
+    const acid = guideFor('acid-lineage', 50, 50)
+    expect(acid.assignments.map((a) => a.recipe.id)).toEqual(['sub37-acid-hard'])
+    const md = renderGuide(acid)
+    const markup = html(acid)
+    expect(md).toContain(`- **● MOD 1** — ${LINE}`)
+    const at = md.indexOf('- **● MOD 1**')
+    const block = md.slice(at, md.indexOf('\n\n', at))
+    expect(block.split('\n').filter((l) => l.startsWith('  - **'))).toHaveLength(10)
+    expect(occurrences(md, 'Appears inert')).toBe(1)
+    expect(occurrences(markup, LINE)).toBe(1)
+    expect(occurrences(markup, 'module-box inert')).toBe(1)
+  })
+
+  it('leaves MOD 1 live on a recipe that turns a depth up', () => {
+    const dirty = guideFor('lydian-house', 0, 100)
+    expect(dirty.assignments.map((a) => a.recipe.id)).toEqual(['sub37-bass-mid-dirty'])
+    const md = renderGuide(dirty)
+    expect(md).toContain('- **● MOD 1**')
+    expect(md).not.toContain('Appears inert')
+    expect(html(dirty)).not.toContain('Appears inert')
   })
 })
 

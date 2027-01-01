@@ -168,6 +168,208 @@ describe('a modulator with nowhere to point (#388)', () => {
 })
 
 /**
+ * **A route with no depth moves nothing, and some routes cannot read OFF.** The Sub 37's MOD 1
+ * aims `OSC` at `1 | 2 | BOTH` and `DEST` at one of eight places, so the conjunction above could
+ * never raise it however dead its three depths were, and `AMT` was not read as a depth at all.
+ *
+ * The shape is narrow in three ways, and each has a case below: only a modulator block, only with
+ * no level above zero, and only where every depth is known to be at rest. A plain numeric `0` is
+ * rest when its range straddles zero; on a 0..127 scale it may be full negative, so it is silence.
+ */
+describe('a routed modulator whose every depth is at rest', () => {
+  const BIPOLAR = { min: -5, max: 5 }
+
+  /** The Sub 37's own names and bounds. */
+  function mod1Params(
+    over: {
+      block?: string
+      pitch?: number
+      filter?: number
+      mod?: number
+      range?: { min: number; max: number }
+    } = {},
+  ): AuthoredParam[] {
+    const { block = 'MOD 1', pitch = 0, filter = 0, mod = 0, range = BIPOLAR } = over
+    return [
+      enumParam({
+        name: `${block} · SOURCE`,
+        value: 'Triangle',
+        options: { values: ['Triangle', 'Square'] },
+      }),
+      numericParam({ name: `${block} · LFO RATE`, value: 4.5 }),
+      numericParam({ name: `${block} · PITCH AMT`, value: pitch, range }),
+      enumParam({ name: `${block} · OSC`, value: 'BOTH', options: { values: ['1', '2', 'BOTH'] } }),
+      numericParam({ name: `${block} · FILTER AMT`, value: filter, range }),
+      enumParam({
+        name: `${block} · DEST`,
+        value: 'VCA LEVEL',
+        options: { values: ['VCA LEVEL', 'PGM'] },
+      }),
+      numericParam({ name: `${block} · MOD AMT`, value: mod, range }),
+    ]
+  }
+
+  /** The fourteen, by name: a recipe repaired or a new one raised should fail here and be read. */
+  const SUB37_AT_REST = [
+    'sub37-acid-bright',
+    'sub37-acid-dirty',
+    'sub37-acid-hard',
+    'sub37-arp-bright',
+    'sub37-arp-clean',
+    'sub37-bass-mid-bright',
+    'sub37-bass-mid-clean',
+    'sub37-bass-mid-dark',
+    'sub37-bass-mid-hard',
+    'sub37-lead-hard',
+    'sub37-stab-dark',
+    'sub37-stab-hard',
+    'sub37-sub-dark',
+    'sub37-sub-dirty',
+  ]
+
+  it('raises MOD 1 on the fourteen Sub 37 recipes that leave every depth at zero', () => {
+    const found = inertFindings(DEVICES).filter((f) => f.deviceId === 'moog-subsequent-37')
+    expect(found.map((f) => f.recipeId)).toEqual(SUB37_AT_REST)
+    for (const f of found) {
+      expect(f.block, f.recipeId).toBe('MOD 1')
+      expect(f.kind, f.recipeId).toBe('neutral-depth')
+      expect(f.params, f.recipeId).toBe(10)
+    }
+  })
+
+  it('says the routes are set, never that they are off', () => {
+    const found = findings(mod1Params())
+    expect(found).toHaveLength(1)
+    expect(found[0]?.block).toBe('MOD 1')
+    expect(found[0]?.kind).toBe('neutral-depth')
+    // OSC and DEST are the two selectors; the three AMT knobs are the depths.
+    expect(found[0]?.detail).toBe('2 routes set, 3 depths 0, no level')
+  })
+
+  it('counts a selector that is off as off, beside the one that is set', () => {
+    const params = mod1Params().map((p) =>
+      p.name === 'MOD 1 · DEST'
+        ? enumParam({ name: p.name, value: 'OFF', options: { values: ['OFF', 'VCA LEVEL'] } })
+        : p,
+    )
+    expect(findings(params).map((f) => [f.kind, f.detail])).toEqual([
+      ['neutral-depth', '1 route set, 1 route off, 3 depths 0, no level'],
+    ])
+  })
+
+  /** `OSC` still points somewhere, so this is not "every route off", and `0` may not be rest. */
+  it('does not call a bus disconnected on DEST OFF alone', () => {
+    const params = (osc: string) =>
+      mod1Params({ range: { min: 0, max: 127 } }).map((p) => {
+        if (p.name === 'MOD 1 · DEST')
+          return enumParam({ name: p.name, value: 'OFF', options: { values: ['OFF', 'PGM'] } })
+        if (p.name === 'MOD 1 · OSC')
+          return enumParam({ name: p.name, value: osc, options: { values: ['OFF', 'BOTH'] } })
+        return p
+      })
+    expect(findings(params('BOTH'))).toEqual([])
+    // Both selectors off is the old shape, and both are counted.
+    expect(findings(params('OFF')).map((f) => [f.kind, f.detail])).toEqual([
+      ['disconnected', '2 routes off, 3 depths 0, no level'],
+    ])
+  })
+
+  it.each([{ pitch: 0.5 }, { filter: -2 }, { mod: 3 }])(
+    'stays silent when one AMT is off zero: %o',
+    (over) => {
+      expect(findings(mod1Params(over))).toEqual([])
+    },
+  )
+
+  it('stays silent on a 0..127 depth at 0, which may be full negative rather than rest', () => {
+    expect(findings(mod1Params({ range: { min: 0, max: 127 } }))).toEqual([])
+  })
+
+  it('reads a typed depth at its declared neutral, and only there', () => {
+    const typed = (value: number): AuthoredParam[] => [
+      numericParam({ name: 'MOD 1 · RATE', value: 40 }),
+      {
+        kind: 'modulation',
+        name: 'MOD 1 · ROUTE',
+        source: { kind: 'stated', name: 'LFO 1' },
+        destination: {
+          kind: 'control',
+          control: 'DEST',
+          value: 'CUTOFF',
+          options: { values: ['CUTOFF', 'PITCH'] },
+        },
+        value,
+        range: { min: 0, max: 127 },
+        neutral: 64,
+      },
+    ]
+    // 64 is not zero, and the line must not tell a reader looking at a 64 that it is.
+    expect(findings(typed(64)).map((f) => [f.kind, f.detail])).toEqual([
+      ['neutral-depth', '1 route set, 1 depth at neutral, no level'],
+    ])
+    expect(findings(typed(0))).toEqual([])
+  })
+
+  /** The check reads the authored value; mood moves the printed one. */
+  it('stays silent when mood can move a depth off zero', () => {
+    const moved = mod1Params().map((p) =>
+      p.name === 'MOD 1 · FILTER AMT'
+        ? numericParam({
+            name: p.name,
+            value: 0,
+            range: BIPOLAR,
+            mood: [{ axis: 'grit', amount: 2 }],
+          })
+        : p,
+    )
+    expect(findings(moved)).toEqual([])
+  })
+
+  it('reads AMT as a whole word, so it cannot match inside another name', () => {
+    const renamed = mod1Params().map((p) => ({ ...p, name: p.name.replace(' AMT', ' AMTS') }))
+    expect(findings(renamed)).toEqual([])
+  })
+
+  it('does not call a numbered bus with no selector destinationless', () => {
+    expect(findings([numericParam({ name: 'MOD 1 · LFO RATE', value: 4 })])).toEqual([])
+  })
+
+  it('stays silent when the block is in the mix', () => {
+    const mixed = (level: number) => [
+      ...mod1Params(),
+      numericParam({ name: 'MIXER · MOD 1', value: level }),
+    ]
+    expect(findings(mixed(0))).toHaveLength(1)
+    expect(findings(mixed(30))).toEqual([])
+  })
+
+  /** An envelope that does not open the filter is an ordinary patch, and the filter still filters. */
+  it('stays silent on a filter with EG AMT at zero, even with a selector beside it', () => {
+    const filter = [
+      numericParam({ name: 'FILTER · CUTOFF', value: 60 }),
+      numericParam({ name: 'FILTER · EG AMT', value: 0, range: BIPOLAR }),
+    ]
+    expect(findings(filter)).toEqual([])
+    const aimed = enumParam({
+      name: 'FILTER · DEST',
+      value: 'BOTH',
+      options: { values: ['1', '2', 'BOTH'] },
+    })
+    expect(findings([...filter, aimed])).toEqual([])
+  })
+
+  /** `OSC` is a selector beside `DEST` on a numbered MOD bus. Elsewhere it is an ordinary name. */
+  it('does not count OSC as a selector on any other block', () => {
+    const lfo = findings(mod1Params({ block: 'LFO 1' }))
+    expect(lfo).toHaveLength(1)
+    expect(lfo[0]?.detail).toBe('1 route set, 3 depths 0, no level')
+    // And on a numbered MOD with no DEST there is nothing for it to sit beside.
+    const noDest = mod1Params().filter((p) => p.name !== 'MOD 1 · DEST')
+    expect(findings(noDest)).toEqual([])
+  })
+})
+
+/**
  * The library as it stands. #384 fixed `muse-stab-hard` as content and #388 predicted the six
  * that were left; four have since been routed and two remain. This check exists so that list is
  * generated rather than hand-collected — which is the point it keeps proving, since the number
@@ -389,14 +591,32 @@ describe('the report says what the grouping could not examine (#466)', () => {
   })
 
   /**
-   * The whole point of change 1: it reports the denominator and touches no predicate. #466's
-   * acceptance test starts here — the Muse's two `MOD OSC` blocks must still be the library's
-   * candidates, and nothing else may have appeared.
+   * The library's candidates, all of them, by name. #466 pinned this list to show that reporting
+   * the denominator changed no predicate, and it was the Muse's two `MOD OSC` blocks. The
+   * `neutral-depth` shape added the Sub 37's fourteen `MOD 1` blocks and nothing else.
+   *
+   * A change here is a change to what a reader is told. Read it before editing the list.
    */
-  it('leaves the candidates exactly as they were', () => {
+  it('pins every candidate in the library', () => {
     expect(inertFindings(DEVICES).map((f) => `${f.deviceId} ${f.recipeId} ${f.block}`)).toEqual([
       'moog-muse muse-sub-clean MOD OSC',
       'moog-muse muse-sub-dark MOD OSC',
+      ...[
+        'acid-bright',
+        'acid-dirty',
+        'acid-hard',
+        'arp-bright',
+        'arp-clean',
+        'bass-mid-bright',
+        'bass-mid-clean',
+        'bass-mid-dark',
+        'bass-mid-hard',
+        'lead-hard',
+        'stab-dark',
+        'stab-hard',
+        'sub-dark',
+        'sub-dirty',
+      ].map((id) => `moog-subsequent-37 sub37-${id} MOD 1`),
     ])
   })
 })
@@ -410,8 +630,8 @@ describe('the report says what the grouping could not examine (#466)', () => {
  * moves them from unexamined to examined without touching the predicate.
  *
  * **What these tests mostly guard is that nothing moved.** A widening that found a candidate would
- * have to argue for it (#466 says so in as many words), and this one finds none: the library's
- * candidates are still the Muse's two, and the nine devices went from invisible to read-and-silent.
+ * have to argue for it (#466 says so in as many words), and this one found none: the nine devices
+ * went from invisible to read-and-silent, and `pins every candidate in the library` names none.
  */
 describe('a device may declare its own block separator (#466)', () => {
   const spaced = (params: AuthoredParam[]): Device =>
@@ -442,7 +662,7 @@ describe('a device may declare its own block separator (#466)', () => {
     expect(found).toHaveLength(1)
     expect(found[0]?.kind).toBe('disconnected')
     // `MIXER LFO` is the level, read off the tail with the separator the grouping used.
-    expect(found[0]?.detail).toBe('1 routes off, 1 depths 0, level 0')
+    expect(found[0]?.detail).toBe('1 route off, 1 depth 0, level 0')
     expect(found[0]?.params).toBe(2)
   })
 
@@ -494,7 +714,7 @@ describe('a device may declare its own block separator (#466)', () => {
     expect(one.map((f) => [f.block, f.kind])).toEqual([['LFO 2', 'destinationless']])
     const two = recipeInertFindings(coarse, coarse.recipes[0]!)
     expect(two.map((f) => [f.block, f.kind])).toEqual([['LFO', 'disconnected']])
-    expect(two[0]?.detail).toBe('1 routes off, 1 depths 0, no level')
+    expect(two[0]?.detail).toBe('1 route off, 1 depth 0, no level')
   })
 
   it('is declared by nine manifests, and moved exactly those nine', () => {

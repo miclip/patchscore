@@ -2255,6 +2255,13 @@ it is — `0` where the depth is signed around zero, `0` where the attenuator on
 where the box centres a 0-127 control — and a renderer can state it in its own words instead of
 each device spelling it again.
 
+**An untyped depth has no neutral, and the inert check may not assume one.** Most of the library
+still spells a routing as separate parameters, where `0` is rest on a −5..+5 depth and may be full
+negative on a 0..127 one. So §8's `neutral-depth` candidate reads a typed depth at its declared
+`neutral`, reads a plain numeric `0` as rest only where its range straddles zero
+(`min < 0 < max`), and says nothing otherwise. A depth that declares `mood` is also silence, since
+the value printed may not be the value authored.
+
 **Why `stated` is not a claim of hardwiring.** It says only that no separate control on this
 recipe's list sets that end. The Mother-32's VCF modulation lands on the cutoff because the panel
 gives no say in it; the Deluge's destination is the menu you are standing in and its source is a
@@ -7145,8 +7152,16 @@ throws if a stamp changes under it.
   render alike**, one being a module left alone and the other a gap a reader is entitled to see
   (invariant 5), and both simply vanishing looks identical on the page.
 - **`inert` — the module was configured and nothing in the recipe appears to be listening**,
-  because every route is off and every depth zero, or because a modulator has nowhere authored to
-  point.
+  for one of three reasons, each its own `InertKind`:
+
+  - `disconnected` — every route is off, every depth is zero, and the block has no level.
+  - `destinationless` — a modulator has nowhere authored to point.
+  - `neutral-depth` — a modulator is pointed somewhere and every depth is at rest, so nothing it
+    reaches moves. The Sub 37's `MOD 1` is the case: neither `OSC` nor `DEST` has an OFF, so
+    `disconnected` could not see fourteen recipes whose three `AMT` knobs all read `0`. It is asked
+    only of modulator blocks (an LFO, a MOD OSC, or a numbered bus like `MOD 1`), only with no
+    level above zero, and only where every depth is known to be at rest (§3.1). `FILTER · EG AMT 0`
+    is therefore silent: an envelope left out of a filter that is still filtering.
 
   **Two issues, and the split matters when reading the code.** The *detection* is #388's: it
   landed as the audit's `INERT` block, it is what `npm run audit` reports, and it answers a
@@ -7176,8 +7191,10 @@ throws if a stamp changes under it.
     box wrongly left live costs a reader nothing, and a box wrongly marked costs them a control
     they had to set.
   - **The evidence is rendered with the claim**, in both guides, as
-    `Appears inert — 4 routes off, 2 depths 0, level 0.` or
-    `Appears inert — no authored destination found.` The qualification says how sure this is and
+    `Appears inert — 4 routes off, 2 depths 0, level 0.`,
+    `Appears inert — 2 routes set, 3 depths 0, no level.` or
+    `Appears inert — no authored destination found.` Routes are counted as they are set, and a
+    typed depth resting somewhere other than zero is `at neutral` rather than `0`. The qualification says how sure this is and
     the evidence says exactly what was and was not looked at, so a reader who knows the panel
     wires the thing anyway can disagree on the spot. A flat "inert" would be asking to be believed
     instead, which an inference from a naming convention has not earned.
@@ -7192,7 +7209,7 @@ throws if a stamp changes under it.
     `LFO · RATE` declares `' '`, and one that declares nothing keeps the default — which is how
     `module` shipped. Nine manifests declare it, and the reach went **13 examined / 26 unreadable
     to 22 / 17**, with the seven parameterless manifests unchanged and the candidate list unchanged
-    at the Muse's two. That last part is the acceptance test: a widened grouping that found a new
+    at what was then the Muse's two. That last part is the acceptance test: a widened grouping that found a new
     candidate would have to argue for it rather than bank it.
 
     It does not reach the harder case, and the report is what keeps that honest. Where a
