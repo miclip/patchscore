@@ -1319,7 +1319,7 @@ const recipes: Recipe[] = [
     voice: 'voice',
     verified: false,
     patchPolyphony: 1,
-    title: 'Four poles, a very short decay and no sustain at all',
+    title: 'Four poles, the filter snapping shut while the note holds underneath',
     routing: '**Accent:** this manual documents note, velocity and ratchet *recording* rather than a per-step accent lane, so there is no lane here to mark one step louder than its neighbours \u2014 the accent is in the playing, and nothing on this box stores which steps carry it. **Slide:** the `GLIDE` section above, `LEGATO ON` and `TIME 1` \u2014 the shortest of the three, which is what keeps a line this separated from smearing. Legato means the pitch only travels between overlapping notes, so the ties in the pattern above decide which steps slide',
     params: [
       ...program(50),
