@@ -4921,6 +4921,12 @@ h4 > .token-sep,
   color: var(--ink);
 }
 
+/* §8 phase 5. Follows the slot list or the chain plan, and at `.sound-ref`'s own 4px it read as
+ * the last row of whichever it was under. */
+.sound-ref.playback-ref {
+  margin-top: 14px;
+}
+
 /* #105. The standing note that says the odd section lengths are the template's own. Prose, so
  * it reads at the top of the phase rather than scanning as another list of values. */
 .out-of-phase {

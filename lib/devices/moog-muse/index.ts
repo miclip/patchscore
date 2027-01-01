@@ -2965,6 +2965,7 @@ export const device: Device = {
      * two channels, and the NOTE that makes the two routes exclusive.
      */
     partAddressing: { kind: 'manual', source: `${MANUAL}, pp.104, 106, 110` },
+    patternPlayback: { kind: 'manual', source: `${MANUAL}, pp.66, 76-77` },
   },
 
   /**
@@ -2998,6 +2999,36 @@ export const device: Device = {
       'MULTI MODE OFF in the PROGRAMMER MIDI page, then SPLIT in VOICE CONTROL; TIMBRE A plays left of the split point and TIMBRE B right, with SPLIT POINT set under VOICE CONTROL MORE',
     sequenced:
       'MULTI MODE ON, its default; TIMBRE A answers MIDI IN CHANNEL and TIMBRE B answers MULTI IN B CHANNEL',
+  },
+
+  /**
+   * §2.6/§8. **What starts the sequencer depends on the wire the clock arrives over.**
+   *
+   * On its own clock it is `PLAY`: *"press PLAY to listen back to your sequence"* (p.77).
+   *
+   * **MIDI DIN: the clock source starts it.** Under external MIDI clock *"the PLAY button will
+   * default to being controlled externally by MIDI START/STOP messages"* (p.76), and with
+   * `SEQ START/STOP IN` on `ON`, its default, a START makes the sequencer *"reset to step 1 and
+   * begin"* (p.66).
+   *
+   * **Analog clock: `PER-STEP` alone, and the line says so.** p.66's NOTE is *"When set to
+   * PER-STEP, press PLAY to arm the sequencer before starting the external analog clock source."*
+   * `CLOCK IN MODE` defaults to `DIV`, and no page says how the sequencer is started under it, so
+   * the line names the mode it is true of rather than reading as the whole of analog clock.
+   *
+   * **USB is left out.** p.66 lists USB as a `CLOCK SOURCE`, so the clock arrives, but the START
+   * behaviour is described on p.76 for `EXTERNAL MIDI CLOCK`, which is not one of that menu's
+   * options (`MIDI IN` and `USB` are), and no page says a START received over USB runs the
+   * sequencer. The gap stays a gap (invariant 5) until a page or the unit answers it.
+   */
+  patternPlayback: {
+    synced: {
+      'midi-din':
+        'In CLOCK MORE, set SEQ START/STOP IN to ON, then send MIDI START from the clock source',
+      'analog-clock':
+        'With CLOCK IN MODE on PER-STEP under CLOCK MORE, press PLAY before starting the clock source',
+    },
+    free: 'Press PLAY',
   },
 
   /**

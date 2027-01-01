@@ -75,6 +75,7 @@ import {
 import {
   clockFollowing,
   clockSourceBasis,
+  patternPlaybackNotice,
   quickTuneNotices,
   warmUpNotices,
   songFindings,
@@ -2289,6 +2290,8 @@ function phaseSteps(
   result: ResolveResult,
   deviceById: Map<DeviceId, Device>,
   options: HintSetting,
+  /** The whole guide, where `result` is one part of it. See `patternPlaybackNotice`. */
+  guide: ResolveResult,
 ): Line[] {
   const out: Line[] = []
   if (result.assignments.length === 0) {
@@ -2423,6 +2426,13 @@ function phaseSteps(
     // #105. After the programming, hooked or not: it is how what was just described gets
     // chained over the arrangement, so it cannot come before the thing being chained.
     out.push(...chainLines(result, a))
+    // §2.6/§8. Last, because it is what a reader does once the steps are in, and outside every
+    // branch above, because a part whose hook is its pattern was entered too.
+    const playback = patternPlaybackNotice(guide, a)
+    if (playback !== undefined) {
+      out.push('')
+      out.push(`**To play it back** — ${playback.text}.`)
+    }
     out.push('')
   }
   // Drop the trailing separator the loop leaves behind, never a line of content.
@@ -3659,7 +3669,7 @@ function performedHere(
     if (only.song.hooks.length > 0) {
       out.push('#### Hook', '', ...demote(phaseHook(only, deviceById), 2), '')
     }
-    out.push('#### Step programming', '', ...demote(phaseSteps(only, deviceById, settings), 2), '')
+    out.push('#### Step programming', '', ...demote(phaseSteps(only, deviceById, settings, result), 2), '')
     // `soundForPart`, not `phaseSound` — this part's own settings, without re-printing the box's
     // heading and shared block above it once for every track.
     const device = deviceById.get(a.deviceId)
@@ -3702,7 +3712,7 @@ export function renderGuide(result: ResolveResult, options: RenderOptions = {}):
       phaseVoiceAssignment(result, deviceById),
       phaseRig(result, occupied),
       phaseHook(result, deviceById),
-      phaseSteps(result, deviceById, settings),
+      phaseSteps(result, deviceById, settings, result),
       phaseSound(result, deviceById, settings),
       phaseFinishing(result),
     ]

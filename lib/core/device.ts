@@ -1555,18 +1555,24 @@ export type PartAddressing = {
 }
 
 /**
- * A route is one plain sentence without its full stop. The renderer adds the label and the stop,
- * so an authored one would print twice; markup would print literally in the web guide.
+ * One plain sentence without its full stop, for the device-level instructions two renderers print
+ * verbatim. The renderer adds the label and the stop, so an authored one would print twice;
+ * markup would print literally in the web guide. `noun` names the field in the refusal and
+ * `says` what it owes, so `partAddressing` and `patternPlayback` share the rules and not the words.
  */
-const PartAddressingRouteSchema = z
-  .string()
-  .min(1, 'a route says how the parts are reached, or is omitted')
-  .refine((text) => !/[.!?]$/.test(text), {
-    message: 'a route ends without a full stop; the renderer punctuates it',
-  })
-  .refine((text) => !/[`*_]/.test(text), {
-    message: 'a route is plain text; the web guide prints markup literally',
-  })
+function plainInstruction(noun: string, says: string) {
+  return z
+    .string()
+    .min(1, `${noun} says ${says}, or is omitted`)
+    .refine((text) => !/[.!?]$/.test(text), {
+      message: `${noun} ends without a full stop; the renderer punctuates it`,
+    })
+    .refine((text) => !/[`*_]/.test(text), {
+      message: `${noun} is plain text; the web guide prints markup literally`,
+    })
+}
+
+const PartAddressingRouteSchema = plainInstruction('a route', 'how the parts are reached')
 
 export const PartAddressingSchema = z
   .strictObject({
@@ -1618,6 +1624,86 @@ export function partAddressingNotice(
     ...(declared.sequenced === undefined ? {} : { sequenced: declared.sequenced }),
     evidence,
   }
+}
+
+/**
+ * §2.6/§8. **How to start the pattern a reader has just entered on this box.**
+ *
+ * Phase 5 says what to program and stopped one step short of sound. On a Subsequent 37 whose
+ * steps were entered correctly nothing plays until several controls agree, and none of them is a
+ * step or a parameter of the part, so no recipe had a place to say it.
+ *
+ * **Two fields because starting is two different acts.** `synced` is how the pattern starts when
+ * the box syncs to a clock source; `free` is how when it runs on its own clock. Unlike
+ * `partAddressing`, whose two routes print together because the guide cannot know what plays the
+ * parts, the clock plan (§7.4) already knows which of these a reader is in. So they are kept
+ * apart here for one to be chosen, and a box that documents one of them declares that one alone:
+ * the missing field is a gap, never a reason to offer the other (invariant 5).
+ *
+ * **`synced` is one sentence, or one per transport.** One sentence where starting is the same act
+ * whatever the clock arrives over, as on the Subsequent 37. A map where it is not: a box may start
+ * itself on a MIDI start message and need its own PLAY pressed when pulses drive it. The map is
+ * keyed by the transport names `clock.sourceSetup` uses, never by index, and every key is a
+ * transport this box can receive clock over, since no other could ever be the one in use. A
+ * transport with no entry prints nothing; another transport's line is the wrong instruction.
+ *
+ * One citation covers the declaration, sentence or map. `free` and every entry answer one
+ * question off one reading, so the source string names all the pages.
+ *
+ * In the box's own control names, as plain text with no full stop, for `partAddressing`'s reason:
+ * two renderers that share no code path print it verbatim (#33).
+ *
+ * **Refused beside `patternEntry: external`.** That declaration says the box holds no pattern, so
+ * instructions for starting one contradict it and could never print.
+ *
+ * Absence is the ordinary third state, as at `middleC`. A reasoned non-claim lives in
+ * `capabilityEvidence` at `patternPlayback`, and a citation there with no declaration is refused.
+ */
+export const PATTERN_PLAYBACK_FACT = 'patternPlayback'
+
+export type PatternPlayback = {
+  /**
+   * How the box's own pattern starts when it syncs to a clock source: one sentence, or one per
+   * transport the clock can arrive over. Omitted if not documented.
+   */
+  synced?: string | Record<ClockTransport, string>
+  /** How it starts when the box runs on its own clock. Omitted if not documented. */
+  free?: string
+}
+
+const PatternPlaybackStartSchema = plainInstruction('a playback line', 'how the pattern starts')
+
+export const PatternPlaybackSchema = z
+  .strictObject({
+    synced: z
+      .union([
+        PatternPlaybackStartSchema,
+        z
+          .record(ClockTransportSchema, PatternPlaybackStartSchema)
+          .refine((m) => Object.keys(m).length > 0, {
+            message: 'synced names at least one transport, or is omitted',
+          }),
+      ])
+      .optional(),
+    free: PatternPlaybackStartSchema.optional(),
+  })
+  .refine((p) => p.synced !== undefined || p.free !== undefined, {
+    message:
+      'patternPlayback says how the pattern starts synced, free or both; a declaration with neither says nothing',
+  })
+
+/**
+ * §2.6/§8. The `synced` line for a clock arriving over `transport`, or nothing. `undefined` is a
+ * transport nobody knows, which a single sentence covers and a map cannot answer for.
+ */
+export function syncedPlayback(
+  playback: PatternPlayback,
+  transport: ClockTransport | undefined,
+): string | undefined {
+  const { synced } = playback
+  if (synced === undefined || typeof synced === 'string') return synced
+  // Own keys only: a transport is free text, and `constructor` is on every object.
+  return transport !== undefined && Object.hasOwn(synced, transport) ? synced[transport] : undefined
 }
 
 /**
@@ -1836,6 +1922,7 @@ export const CAPABILITY_FACTS = [
   KEYBOARD_REACH_FACT,
   KEYBOARD_SHIFT_FACT,
   PART_ADDRESSING_FACT,
+  PATTERN_PLAYBACK_FACT,
   FACTORY_PATCHES_FACT,
 ] as const
 
@@ -4435,6 +4522,12 @@ export type Device = {
    */
   partAddressing?: PartAddressing
   /**
+   * §2.6/§8. How a pattern entered on this box is started, synced to a clock source and on its
+   * own clock — see `PATTERN_PLAYBACK_FACT`. Optional, and absent means nobody here has read it;
+   * cited at `patternPlayback` in the map below.
+   */
+  patternPlayback?: PatternPlayback
+  /**
    * §2.6/#592. The factory patches this box ships, by name — see `ShippedPatch`. Optional, and
    * absent on every box nobody has read a list off; the evidence for the whole list sits at
    * `factoryPatches` in the map below and is `manual` where a page prints the names or
@@ -4547,6 +4640,7 @@ export const DeviceSchema = z
     middleC: MiddleCSchema.optional(),
     keyboardReach: KeyboardReachSchema.optional(),
     partAddressing: PartAddressingSchema.optional(),
+    patternPlayback: PatternPlaybackSchema.optional(),
     factoryPatches: ShippedPatchesSchema.optional(),
     patchUses: PatchUsesSchema.optional(),
     capabilityEvidence: z
@@ -5200,6 +5294,58 @@ export const DeviceSchema = z
         code: 'custom',
         message: `'${PART_ADDRESSING_FACT}' is 'false', which says nothing the omission does not; record why with 'unknown', 'unread' or 'cited-against' (§2.6/#653)`,
         path: ['capabilityEvidence', PART_ADDRESSING_FACT],
+      })
+    }
+
+    /**
+     * §2.6/§8. **How a pattern is started is a positive claim and carries a citation**, in the
+     * same two directions as `partAddressing`, and `false` is refused for the same reason. A box
+     * declared to hold no pattern cannot also say how to start one.
+     */
+    const playbackEvidence = evidence[PATTERN_PLAYBACK_FACT]
+    if (device.patternPlayback !== undefined) {
+      if (playbackEvidence === undefined || !isCite(playbackEvidence)) {
+        ctx.addIssue({
+          code: 'custom',
+          message: `patternPlayback is declared with no citation at '${PATTERN_PLAYBACK_FACT}'; how a box starts its pattern is read off its manual (§2.6)`,
+          path: ['capabilityEvidence', PATTERN_PLAYBACK_FACT],
+        })
+      }
+      if (device.patternEntry !== undefined) {
+        ctx.addIssue({
+          code: 'custom',
+          message: `patternPlayback is declared on a box whose patternEntry is '${device.patternEntry.kind}'; it holds no pattern to start, so the instruction could never print (§2.6)`,
+          path: ['patternPlayback'],
+        })
+      }
+      // As `clock.sourceSetup` must name a transport the box sends over, this must name one it
+      // receives over: a line for any other could never print, and is most likely a misspelling.
+      const { synced } = device.patternPlayback
+      if (synced !== undefined && typeof synced !== 'string') {
+        const receives = device.clock.canReceiveClock
+          ? (device.clock.receiveTransport ?? device.clock.transport)
+          : []
+        for (const transport of Object.keys(synced)) {
+          if (receives.includes(transport)) continue
+          ctx.addIssue({
+            code: 'custom',
+            message: `patternPlayback.synced names '${transport}', which is not a transport this box receives clock over (§2.6)`,
+            path: ['patternPlayback', 'synced', transport],
+          })
+        }
+      }
+    } else if (playbackEvidence !== undefined && isCite(playbackEvidence)) {
+      ctx.addIssue({
+        code: 'custom',
+        message: `'${PATTERN_PLAYBACK_FACT}' carries a citation but no patternPlayback is declared; a reading that supports no claim is 'cited-against' (§2.6)`,
+        path: ['capabilityEvidence', PATTERN_PLAYBACK_FACT],
+      })
+    }
+    if (playbackEvidence === false) {
+      ctx.addIssue({
+        code: 'custom',
+        message: `'${PATTERN_PLAYBACK_FACT}' is 'false', which says nothing the omission does not; record why with 'unknown', 'unread' or 'cited-against' (§2.6)`,
+        path: ['capabilityEvidence', PATTERN_PLAYBACK_FACT],
       })
     }
 

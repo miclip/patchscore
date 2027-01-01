@@ -16,6 +16,7 @@ import {
   noteInstruction,
   patternDriver,
   patternEntryNotice,
+  patternPlaybackNotice,
   reStrikesHeldNote,
   tightestReStrike,
 } from '@/lib/core'
@@ -29,6 +30,7 @@ import {
   ReArticulationRef,
   SoundRef,
   EnteredElsewhereRef,
+  PlaybackRef,
   SustainedRef,
   SingleTrigRef,
 } from './instruction'
@@ -306,12 +308,21 @@ function NoteLine({ a }: { a: ResolvedAssignment }) {
   )
 }
 
+/** §2.6/§8. The one part under each box that says how to start what was entered on it. */
+function Playback({ guide, a }: { guide: ResolveResult; a: ResolvedAssignment }) {
+  const playback = patternPlaybackNotice(guide, a)
+  return playback === undefined ? null : <PlaybackRef text={playback.text} />
+}
+
 /** §8 phase 5. The selected template variant per part, with this device's articulation bound. */
 export function PhaseSteps({
   result,
+  guide,
   deviceById,
 }: {
   result: ResolveResult
+  /** The whole guide, where `result` is one part of it. See `patternPlaybackNotice`. */
+  guide: ResolveResult
   deviceById: Map<DeviceId, Device>
 }) {
   if (result.assignments.length === 0) {
@@ -391,6 +402,9 @@ export function PhaseSteps({
           {/* #105. After the programming, hooked or not: it is how what was just described gets
               chained over the arrangement, so it cannot come before the thing being chained. */}
           <ChainPlan plan={plans.get(a.requestId) ?? []} />
+          {/* Last, because it is what a reader does once the steps are in, and outside every
+              branch above, because a part whose hook is its pattern was entered too. */}
+          <Playback guide={guide} a={a} />
         </section>
       ))}
     </>

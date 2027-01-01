@@ -76,11 +76,15 @@ function partAnchor(requestId: RequestId, phase: 'hook' | 'sound'): string {
  */
 function PerformedHere({
   result,
+  guide,
   deviceById,
   rig,
   hostId,
 }: {
+  /** This section's parts, narrowed from `guide`. */
   result: ResolveResult
+  /** The whole guide, for what is said once per box in it. See `patternPlaybackNotice`. */
+  guide: ResolveResult
   deviceById: Map<DeviceId, Device>
   /**
    * §8/#240. This section's own boxes, drawn before anything is entered on them.
@@ -187,7 +191,7 @@ function PerformedHere({
                 </>
               )}
               <h5 className="group-sub">Step programming</h5>
-              <PhaseSteps result={one} deviceById={deviceById} />
+              <PhaseSteps result={one} guide={guide} deviceById={deviceById} />
               {hoist === undefined ? null : (
                 <>
                   <h5 className="group-sub" id={partAnchor(a.requestId, 'sound')}>
@@ -356,7 +360,7 @@ export function Guide({
     ),
     'Rig integration': <PhaseRig result={result} occupied={occupied} />,
     Hook: <PhaseHook result={result} />,
-    'Step programming': <PhaseSteps result={result} deviceById={deviceById} />,
+    'Step programming': <PhaseSteps result={result} guide={result} deviceById={deviceById} />,
     'Sound design': <PhaseSound result={result} deviceById={deviceById} />,
     Finishing: <PhaseFinishing result={result} />,
   }
@@ -431,6 +435,7 @@ export function Guide({
                   ) : null}
                   <PerformedHere
                     result={narrowToGroup(result, group.assignments)}
+                    guide={result}
                     deviceById={deviceById}
                     rig={rigFor(group)}
                     hostId={group.kind === 'sequencer' ? group.deviceId : undefined}

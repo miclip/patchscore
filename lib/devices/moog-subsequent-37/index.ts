@@ -1,5 +1,10 @@
 import type { Device, PatchUse, Recipe, ShippedPatch, SustainClaim } from '../../core/device'
-import { ARPEGGIATOR_FACT, KEYBOARD_REACH_FACT, KEYBOARD_SHIFT_FACT } from '../../core/device'
+import {
+  ARPEGGIATOR_FACT,
+  KEYBOARD_REACH_FACT,
+  KEYBOARD_SHIFT_FACT,
+  PATTERN_PLAYBACK_FACT,
+} from '../../core/device'
 import type { AuthoredParam, Cite, MoodOffset, NumericRange } from '../../core/params'
 import { SUBSEQUENT_37_PANEL } from './panel'
 
@@ -1680,6 +1685,28 @@ export const device: Device = {
   noteDuration: { kind: 'tied-steps', control: 'TIE' },
 
   /**
+   * §2.6/§8. **Four things have to agree before a recorded sequence sounds**, and entering the
+   * steps sets none of them.
+   *
+   * p.17: *"turn the PATTERN knob to SEQ. Then press the Arpeggiator ON button. Now you can play
+   * back your step sequence in any transposition by pressing a key."* So a key starts it, and the
+   * key is the sequence's first note, because `REF NOTE` defaults to `FIRST` (p.46). `LATCH`
+   * keeps it going after the key is released (p.16).
+   *
+   * `SYNC` decides the clock. Lit, *"the arp/sequencer will not play unless MIDI clock is
+   * received"* (p.15), with `TAP TEMPO` mode the one exception; and `RATE` then selects divisions
+   * rather than a tempo, which is why the `free` line turns `SYNC` off before it names `RATE`.
+   *
+   * One `synced` sentence and not a map: p.15 asks for MIDI clock and makes no distinction by
+   * port, so the act is the same over DIN and USB.
+   */
+  patternPlayback: {
+    synced:
+      'With PATTERN on SEQ, SYNC lit and ON lit, start the clock source, then hold the first note or tap it with LATCH on',
+    free: 'With PATTERN on SEQ, SYNC off and ON lit, set the tempo with RATE, then hold the first note or tap it with LATCH on',
+  },
+
+  /**
    * §2.6/§12.4/#645. **The box has an arpeggiator, and it is part of the preset.** p.40 files it
    * under `ARPEGGIATOR (PRESET EDIT 1.1)`, one sub menu above `SEQUENCER (PRESET EDIT 1.2)`:
    * GATE LENGTH, CLOCK DIV, SWING, STEP 1 RESET and END NOTES are preset-edit parameters, so a
@@ -1746,6 +1773,7 @@ export const device: Device = {
     /** §2.6/#659. What moves the window: KB OCTAVE and QUICK KEYBOARD TRANSPOSE on p.14, `TRANSPOSITION: +/- 2 Octaves` on p.61. */
     [KEYBOARD_SHIFT_FACT]: { kind: 'manual', source: `${MANUAL}, pp.14, 61` },
     noteDuration: cite(17),
+    [PATTERN_PLAYBACK_FACT]: { kind: 'manual', source: `${MANUAL}, pp.15-17, 46` },
     [ARPEGGIATOR_FACT]: cite(40),
     /**
      * §2.6/#592, #617, #624. `observed`, and the schema accepts nothing else here: the manual
